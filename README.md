@@ -61,7 +61,7 @@ Routers that come with a framework, such as Symfony or Laravel, bring many featu
 - **Route groups** with a shared prefix, and **named routes** that build their own URLs. [Named routes and URLs](docs/url-generation.md)
 - **Middleware** for every route, one route, or a named group. [Middleware](docs/middleware.md)
 - **Error handlers** chosen by exception class. A known path with the wrong method answers 405 with an `Allow` header, and `HEAD` is served by the matching `GET` route. [Error handling](docs/error-handling.md)
-- **Gacela integration**, optional, through `gacela-project/gacela: ^2.4`. [Use it within Gacela](docs/gacela-integration.md)
+- **Gacela integration**, optional, through `gacela-project/gacela: ^2.9`. [Use it within Gacela](docs/gacela-integration.md)
 
 ## A fuller example
 

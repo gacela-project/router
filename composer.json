@@ -5,12 +5,12 @@
     "license": "MIT",
     "require": {
         "php": ">=8.3",
-        "gacela-project/container": "^2.1"
+        "gacela-project/container": "^2.3"
     },
     "require-dev": {
         "ext-mbstring": "*",
         "friendsofphp/php-cs-fixer": "^3.95",
-        "gacela-project/gacela": "^2.4",
+        "gacela-project/gacela": "^2.9",
         "infection/infection": "^0.34",
         "phpstan/phpstan": "^2.2",
         "phpunit/phpunit": "^12.5",
@@ -19,7 +19,7 @@
         "vimeo/psalm": "^6.16"
     },
     "suggest": {
-        "gacela-project/gacela": "^2.4"
+        "gacela-project/gacela": "^2.9"
     },
     "autoload": {
         "psr-4": {
