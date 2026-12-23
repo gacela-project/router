@@ -4,28 +4,28 @@ declare(strict_types=1);
 
 namespace Gacela\Router\Validators;
 
-use Gacela\Router\Entities\RouteParams;
-
 final class PathPatternGenerator
 {
+    /**
+     * @param string $path one that PathValidator accepts, or '' for the root
+     */
     public static function generate(string $path): string
     {
         if ($path === '') {
             return '#^/?$#';
         }
 
-        $parts = explode('/', $path);
         $pattern = '';
 
-        foreach ($parts as $part) {
-            if (preg_match(RouteParams::MANDATORY_PARAM_PATTERN, $part)) {
-                $pattern .= '/([^\/]+)';
-            } elseif (preg_match(RouteParams::OPTIONAL_PARAM_PATTERN, $part)) {
+        foreach (explode('/', $path) as $part) {
+            if (!str_starts_with($part, '{')) {
+                $pattern .= '/' . preg_quote($part, '#');
+            } elseif (str_ends_with($part, '?}')) {
                 // The slash lives inside the optional group, so '/custom' and
                 // '/custom/5' match but '/customers' and '/custom5' do not.
                 $pattern .= '(?:/([^\/]+))?';
             } else {
-                $pattern .= '/' . preg_quote($part, '#');
+                $pattern .= '/([^\/]+)';
             }
         }
 

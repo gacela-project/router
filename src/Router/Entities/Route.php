@@ -23,6 +23,9 @@ final class Route
     /** @var array<string> */
     private readonly array $methods;
 
+    /** What every matching path starts with: cheaper to compare than to run the regex. */
+    private readonly string $literalPrefix;
+
     /**
      * @param string|array<string> $methods
      * @param object|class-string $controller
@@ -35,6 +38,12 @@ final class Route
         private ?string $pathPattern = null,
     ) {
         $this->methods = is_string($methods) ? [$methods] : $methods;
+
+        // Without its last slash, since 'custom/{id?}' also matches '/custom'. A
+        // custom pattern may match any path, so it has no prefix to rely on.
+        $this->literalPrefix = $pathPattern === null
+            ? '/' . rtrim(substr($path, 0, strcspn($path, '{')), '/')
+            : '';
     }
 
     /**
@@ -124,7 +133,8 @@ final class Route
 
     public function pathMatches(Request $request): bool
     {
-        return (bool)preg_match($this->getPathPattern(), $request->path());
+        return str_starts_with($request->path(), $this->literalPrefix)
+            && preg_match($this->getPathPattern(), $request->path()) === 1;
     }
 
     private function methodMatches(Request $request): bool

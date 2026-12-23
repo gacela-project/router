@@ -14,3 +14,5 @@ The before/after columns compare a linear scan with `findMatching()` in the same
 To claim a change, run the same harness on current main and the candidate in separate worktrees, sequentially, with equal dependencies. Record both commit IDs, route count, iterations, PHP version and opcache/JIT settings. If the harness itself needs changes, land and baseline that separately first.
 
 Compare static, dynamic, method-bucket and missing-route scenarios. Repeat anomalous timings and report regex counts with elapsed time. Confirm behaviour with routing tests (static/dynamic precedence, HEAD/405) before claiming an improvement. The harness measures matching only, not controller invocation or `RouteParams` reflection caches.
+
+`tests/benchmark-request.php` measures a whole request instead: `boot+run` registers the routes and answers once, as PHP-FPM does, and `run` reuses the router. Registration dominates `boot+run`, so check it before adding work per route.
