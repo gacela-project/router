@@ -45,6 +45,8 @@ final class CorsMiddleware implements MiddlewareInterface
         header('Access-Control-Allow-Origin: *');
 
         if ($request->isMethod(Request::METHOD_OPTIONS)) {
+            header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE');
+            header('Access-Control-Allow-Headers: Content-Type, Authorization');
             http_response_code(204);
 
             return '';
@@ -54,6 +56,12 @@ final class CorsMiddleware implements MiddlewareInterface
     }
 }
 ```
+
+This one answers every `OPTIONS` request, so a route registered with `$routes->options()` never
+runs. List the methods and headers your API accepts.
+
+The router looks for the route of the request it received. Passing another `Request` to
+`$next()` does not change the route: only the route middleware sees it.
 
 The 404 and the 405 are exceptions, thrown by `$next($request)`. Code after that call does not
 run for them, or for any exception of the action, unless you put it in a `finally`. If you do

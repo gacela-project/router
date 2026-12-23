@@ -59,7 +59,7 @@ Routers that come with a framework, such as Symfony or Laravel, bring many featu
 - **Typed parameters.** A path value reaches the action as `string`, `int`, `float`, `bool` or a backed enum, and a value that does not fit gives a 404.
 - **Controllers** as a class (its dependencies are wired for you), an object or a closure. Returning an array sends JSON. [Responses](docs/responses.md)
 - **Route groups** with a shared prefix, and **named routes** that build their own URLs. [Named routes and URLs](docs/url-generation.md)
-- **Middleware** for every route, one route, or a named group. [Middleware](docs/middleware.md)
+- **Middleware** for every request, one route, or a named group. [Middleware](docs/middleware.md)
 - **Error handlers** chosen by exception class. A known path with the wrong method answers 405 with an `Allow` header, and `HEAD` is served by the matching `GET` route. [Error handling](docs/error-handling.md)
 - **Gacela integration**, optional, through `gacela-project/gacela: ^2.9`. [Use it within Gacela](docs/gacela-integration.md)
 
@@ -89,7 +89,7 @@ $router = new Router(function (Routes $routes, Bindings $bindings, Handlers $han
     // Answer an exception with a class-string or a callable
     $handlers->handle(NotFound404Exception::class, NotFound404ExceptionHandler::class);
 
-    // Middleware for every route
+    // Middleware for every request, also a 404 or a 405
     $middlewares->add(new GlobalMiddleware());
 
     // Middleware for one route
