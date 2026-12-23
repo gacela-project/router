@@ -56,6 +56,9 @@ $routes->get('users/{id}', UserController::class, 'show');
 // GET    /nothing  ->  404
 ```
 
+[Global middleware](middleware.md#registering-middleware) runs for both, before the handler
+does. Route middleware does not, since no route matched.
+
 Methods in `Allow` are de-duplicated and listed in a canonical order, not in
 registration order. A path that serves `GET` also serves `HEAD`
 (see [Routing](routing.md#head-requests)), so `HEAD` is listed alongside it. `MethodNotAllowed405Exception::allowedMethods()` returns the same

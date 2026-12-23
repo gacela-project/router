@@ -7,6 +7,7 @@
 - **BC** Requires PHP `>=8.3` (was `>=8.1`), matching the floor Gacela 2.0 set
 - **BC** Requires `gacela-project/container: ^2.3` (was `^0.10`) and, for the optional Gacela integration, `gacela-project/gacela: ^2.9` (was `^1.19`). `RouterGacelaConfig` needed no change: it already used `addBinding()`, the name Gacela 2.0 kept
 - Dev tooling moved to PHPUnit 12 and Infection 0.34, and CI runs on PHP 8.3 to 8.6
+- **BC** Global middlewares run for every request, also when it ends in a 404 or a 405. The route used to be looked up first, so they never ran for those. A header set before `$next()` is now sent with an error response, and a middleware can answer a request no route matches, such as a CORS preflight. A global middleware that throws or answers early, such as one that checks a token, now does so before a 404
 - Registering the routes and answering one request takes 36 to 45% less time, and about half for a 404. Measured with 20 and 100 routes on PHP 8.3 without opcache (see `tests/benchmark-request.php`). Checking a path takes at most one regex instead of several per segment, a dynamic route runs its regex only when the request path starts with the route's own text, the request path is read once per request, and one container serves the whole run
 - The built-in 404 handlers send `HTTP/1.1 404 Not Found` instead of `HTTP/1.0`, as the 405 and 500 ones do
 - `Routes::redirect()` returns the `Route`, so a redirect can have a name and middleware

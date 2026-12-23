@@ -10,6 +10,7 @@ use Gacela\Router\Configure\Handlers;
 use Gacela\Router\Configure\Middlewares;
 use Gacela\Router\Configure\Routes;
 use Gacela\Router\Entities\Request;
+use Gacela\Router\Exceptions\NotFound404Exception;
 use Gacela\Router\Exceptions\UnsupportedMiddlewareException;
 use Gacela\Router\Middleware\MiddlewareInterface;
 use Gacela\Router\Router;
@@ -21,6 +22,9 @@ use GacelaTest\Feature\Router\Fixtures\FakeMiddlewareWithDependencies;
 use Generator;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+
+use function Gacela\Router\header;
 
 final class MiddlewareTest extends HeaderTestCase
 {
@@ -303,6 +307,144 @@ final class MiddlewareTest extends HeaderTestCase
     {
         yield 'on the route' => ['wbe'];
         yield 'inside a group' => ['web'];
+    }
+
+    #[DataProvider('unmatchedRequestProvider')]
+    public function test_a_global_middleware_runs_when_no_route_matches(string $method, string $uri, array $headers): void
+    {
+        $_SERVER['REQUEST_METHOD'] = $method;
+        $_SERVER['REQUEST_URI'] = $uri;
+
+        $this->expectOutputString('');
+
+        $router = new Router(static function (Routes $routes, Middlewares $middlewares): void {
+            $middlewares->add(self::createHeaderMiddleware('X-Global: yes'));
+            $routes->get('known', static fn (): string => 'CONTENT')
+                ->middleware(self::createHeaderMiddleware('X-Route: yes'));
+        });
+        $router->run();
+
+        self::assertSame($headers, array_column($this->headers(), 'header'));
+    }
+
+    public static function unmatchedRequestProvider(): Generator
+    {
+        yield '404' => ['GET', '/nope', ['X-Global: yes', 'HTTP/1.1 404 Not Found']];
+        yield '405' => ['POST', '/known', ['X-Global: yes', 'HTTP/1.1 405 Method Not Allowed', 'Allow: GET, HEAD']];
+    }
+
+    public function test_a_global_middleware_can_answer_a_request_no_route_matches(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_OPTIONS;
+        $_SERVER['REQUEST_URI'] = '/known';
+
+        $this->expectOutputString('PREFLIGHT');
+
+        $router = new Router(static function (Routes $routes, Middlewares $middlewares): void {
+            $middlewares->add(new class() implements MiddlewareInterface {
+                #[Override]
+                public function handle(Request $request, Closure $next): string
+                {
+                    return $request->isMethod(Request::METHOD_OPTIONS) ? 'PREFLIGHT' : $next($request);
+                }
+            });
+            $routes->get('known', static fn (): string => 'CONTENT');
+        });
+        $router->run();
+
+        self::assertSame([], $this->headers());
+    }
+
+    public function test_a_global_middleware_can_catch_a_404(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+        $_SERVER['REQUEST_URI'] = '/nope';
+
+        $this->expectOutputString('Caught: Error 404 - Not Found');
+
+        $router = new Router(static function (Middlewares $middlewares): void {
+            $middlewares->add(new class() implements MiddlewareInterface {
+                #[Override]
+                public function handle(Request $request, Closure $next): string
+                {
+                    try {
+                        return $next($request);
+                    } catch (NotFound404Exception $exception) {
+                        return "Caught: {$exception->getMessage()}";
+                    }
+                }
+            });
+        });
+        $router->run();
+    }
+
+    public function test_an_exception_in_a_global_middleware_reaches_its_handler_before_any_404(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+        $_SERVER['REQUEST_URI'] = '/nope';
+
+        $this->expectOutputString('Handled: no token');
+
+        $router = new Router(static function (Middlewares $middlewares, Handlers $handlers): void {
+            $middlewares->add(new class() implements MiddlewareInterface {
+                #[Override]
+                public function handle(Request $request, Closure $next): string
+                {
+                    throw new RuntimeException('no token');
+                }
+            });
+            $handlers->handle(
+                RuntimeException::class,
+                static fn (RuntimeException $exception): string => "Handled: {$exception->getMessage()}",
+            );
+        });
+        $router->run();
+    }
+
+    public function test_a_route_middleware_gets_the_request_a_global_one_passes_on(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+        $_SERVER['REQUEST_URI'] = '/known';
+
+        $this->expectOutputString('/passed-on');
+
+        $router = new Router(static function (Routes $routes, Middlewares $middlewares): void {
+            $middlewares->add(new class() implements MiddlewareInterface {
+                #[Override]
+                public function handle(Request $request, Closure $next): string
+                {
+                    $_SERVER['REQUEST_URI'] = '/passed-on';
+
+                    return $next(Request::fromGlobals());
+                }
+            });
+            $routes->get('known', static fn (): string => 'CONTENT')->middleware(new class() implements MiddlewareInterface {
+                #[Override]
+                public function handle(Request $request, Closure $next): string
+                {
+                    return $request->path();
+                }
+            });
+        });
+        $router->run();
+    }
+
+    private static function createHeaderMiddleware(string $header): MiddlewareInterface
+    {
+        return new class($header) implements MiddlewareInterface {
+            public function __construct(
+                private readonly string $header,
+            ) {
+            }
+
+            #[Override]
+            public function handle(Request $request, Closure $next): string
+            {
+                header($this->header);
+
+                return $next($request);
+            }
+        };
     }
 
     private static function createAnonMiddleware(string $tag): MiddlewareInterface

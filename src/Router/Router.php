@@ -85,18 +85,19 @@ final class Router implements RouterInterface
         $container = new Container($this->bindings->getAllBindings() + [Request::class => $request]);
 
         try {
-            $route = $this->findRoute($request);
+            // The route is looked up inside the global middlewares, so they also run
+            // for a 404 or a 405 and can answer before any route is needed.
+            return $this->pipeline($container, $this->middlewares->getAll())->handle(
+                $request,
+                function (Request $passedOn) use ($container, $request): string {
+                    $route = $this->findRoute($request);
 
-            $resolvedGlobalMiddlewares = $this->resolveMiddlewares($this->middlewares->getAll());
-            $resolvedRouteMiddlewares = $this->resolveMiddlewares($route->getMiddlewares());
-
-            $allMiddlewares = array_merge($resolvedGlobalMiddlewares, $resolvedRouteMiddlewares);
-
-            $pipeline = new MiddlewarePipeline($container, $allMiddlewares);
-
-            return $pipeline->handle($request, static function () use ($route, $container, $request): string {
-                return (string) $route->run($container, $request);
-            });
+                    return $this->pipeline($container, $route->getMiddlewares())->handle(
+                        $passedOn,
+                        static fn (): string => (string) $route->run($container, $request),
+                    );
+                },
+            );
         } catch (Throwable $throwable) {
             return $this->handleThrowable($throwable, $container);
         }
@@ -177,10 +178,8 @@ final class Router implements RouterInterface
 
     /**
      * @param list<Middleware\MiddlewareInterface|class-string<Middleware\MiddlewareInterface>|string> $middlewares
-     *
-     * @return list<Middleware\MiddlewareInterface|class-string<Middleware\MiddlewareInterface>>
      */
-    private function resolveMiddlewares(array $middlewares): array
+    private function pipeline(Container $container, array $middlewares): MiddlewarePipeline
     {
         $resolved = [];
 
@@ -188,6 +187,6 @@ final class Router implements RouterInterface
             array_push($resolved, ...$this->middlewares->resolve($middleware));
         }
 
-        return $resolved;
+        return new MiddlewarePipeline($container, $resolved);
     }
 }
