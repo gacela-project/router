@@ -126,7 +126,7 @@ All pages are in [`docs/`](docs/README.md):
 composer serve
 ```
 
-This serves [`example/example.php`](example/example.php) on <http://localhost:8081>. Each route has a comment with a URL to try.
+This serves [`example/example.php`](example/example.php) on <http://localhost:8081>. The home page links to each route.
 
 ## Contributing
 

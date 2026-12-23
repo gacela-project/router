@@ -212,19 +212,20 @@ function commandSmoke(array $options): int
 
     $base = "http://127.0.0.1:{$port}";
 
-    // method, path, post-data, expected status, expected body, expected header substrings
+    // method, path, post-data, expected status, expected body (null: not compared), expected header substrings
     $checks = [
-        ['GET', '/', null, 200, '__invoke', ['X-Response-Time:']],
-        ['GET', '/?number=456', null, 200, "__invoke with 'number'=456", []],
-        ['POST', '/', 'number=99', 200, "__invoke with 'number'=99", []],
-        ['GET', '/custom/123', null, 200, 'customAction(number: 123)', []],
-        ['GET', '/custom', null, 200, '__invoke', []],
-        ['GET', '/headers', null, 200, '{"custom": "headers"}', [
-            'Content-Type: application/json',
-            'Access-Control-Allow-Origin: *',
-        ]],
+        ['GET', '/', null, 200, null, ['X-Response-Time:']],
+        ['GET', '/users/7', null, 200, 'User #7', []],
+        ['GET', '/users/abc', null, 404, '', []],
+        ['GET', '/orders/active', null, 200, 'Orders: Active', []],
+        ['GET', '/orders', null, 200, 'Orders: all', []],
+        ['GET', '/search?q=router', null, 200, 'Searching: router', []],
+        ['POST', '/greet', 'name=Ada', 200, 'Hello, Ada!', []],
+        ['GET', '/greet', null, 405, '', ['Allow: POST']],
+        ['GET', '/api', null, 200, '{"hello":"world"}', ['Content-Type: application/json']],
+        ['GET', '/api/teapot', null, 418, '{"error":"I am a teapot"}', ['Cache-Control: no-store']],
         ['GET', '/docs', null, 302, '', ['Location: https://gacela-project.com/']],
-        ['GET', '/nope', null, 404, '', []],
+        ['GET', '/nope', null, 404, null, []],
     ];
 
     $failed = 0;
@@ -235,7 +236,7 @@ function commandSmoke(array $options): int
         if ($response['status'] !== $wantStatus) {
             $problems[] = "status {$response['status']} != {$wantStatus}";
         }
-        if ($response['body'] !== $wantBody) {
+        if ($wantBody !== null && $response['body'] !== $wantBody) {
             $problems[] = "body " . var_export($response['body'], true) . ' != ' . var_export($wantBody, true);
         }
         foreach ($wantHeaders as $wantHeader) {
