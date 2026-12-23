@@ -17,6 +17,7 @@ use Gacela\Router\Exceptions\MethodNotAllowed405Exception;
 use Gacela\Router\Exceptions\NonCallableHandlerException;
 use Gacela\Router\Exceptions\NotFound404Exception;
 use Gacela\Router\Exceptions\UnsupportedRouterConfigureCallableParamException;
+use Gacela\Router\Middleware\MiddlewareInterface;
 use Gacela\Router\Middleware\MiddlewarePipeline;
 use Override;
 use ReflectionFunction;
@@ -25,6 +26,10 @@ use Throwable;
 use function is_callable;
 use function is_null;
 
+/**
+ * @psalm-import-type RawMiddleware from MiddlewareInterface
+ * @psalm-import-type ExceptionHandler from Handlers
+ */
 final class Router implements RouterInterface
 {
     private Routes $routes;
@@ -141,7 +146,7 @@ final class Router implements RouterInterface
      * always has one. An Error has no Exception among its parents, so it never
      * reaches a handler registered for Exception, which may type-hint Exception.
      *
-     * @return callable|class-string
+     * @return ExceptionHandler
      */
     private function findHandler(Throwable $throwable): string|callable
     {
@@ -177,7 +182,7 @@ final class Router implements RouterInterface
     }
 
     /**
-     * @param list<Middleware\MiddlewareInterface|class-string<Middleware\MiddlewareInterface>|string> $middlewares
+     * @param list<RawMiddleware> $middlewares
      */
     private function pipeline(Container $container, array $middlewares): MiddlewarePipeline
     {

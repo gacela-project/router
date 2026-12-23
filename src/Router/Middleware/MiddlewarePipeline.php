@@ -11,10 +11,13 @@ use Gacela\Router\Exceptions\UnsupportedMiddlewareException;
 
 use function is_string;
 
+/**
+ * @psalm-import-type ResolvedMiddleware from MiddlewareInterface
+ */
 final class MiddlewarePipeline
 {
     /**
-     * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middlewares
+     * @param list<ResolvedMiddleware> $middlewares
      */
     public function __construct(
         private readonly Container $container,
@@ -38,7 +41,7 @@ final class MiddlewarePipeline
 
     /**
      * @param Closure(Request): string $next
-     * @param MiddlewareInterface|class-string<MiddlewareInterface> $middleware
+     * @param ResolvedMiddleware $middleware
      *
      * @return Closure(Request): string
      */

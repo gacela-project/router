@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace GacelaTest\Feature;
 
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use Gacela\Router\RouterInterface;
 use PHPUnit\Framework\TestCase;
 
 include_once __DIR__ . '/header.php';
 
 abstract class HeaderTestCase extends TestCase
 {
-    #[RunInSeparateProcess]
     protected function setUp(): void
     {
         global $testHeaders;
@@ -24,5 +23,13 @@ abstract class HeaderTestCase extends TestCase
         global $testHeaders;
 
         return $testHeaders ?? [];
+    }
+
+    protected function runRouter(RouterInterface $router): string
+    {
+        ob_start();
+        $router->run();
+
+        return (string)ob_get_clean();
     }
 }

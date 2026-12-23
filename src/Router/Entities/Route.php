@@ -12,9 +12,12 @@ use Stringable;
 use function is_object;
 use function is_string;
 
+/**
+ * @psalm-import-type RawMiddleware from MiddlewareInterface
+ */
 final class Route
 {
-    /** @var list<MiddlewareInterface|class-string<MiddlewareInterface>|string> */
+    /** @var list<RawMiddleware> */
     private array $middlewares = [];
 
     private ?string $name = null;
@@ -82,7 +85,7 @@ final class Route
     }
 
     /**
-     * @param MiddlewareInterface|class-string<MiddlewareInterface>|string $middleware
+     * @param RawMiddleware $middleware
      */
     public function middleware(MiddlewareInterface|string $middleware): self
     {
@@ -103,7 +106,7 @@ final class Route
     }
 
     /**
-     * @return list<MiddlewareInterface|class-string<MiddlewareInterface>|string>
+     * @return list<RawMiddleware>
      */
     public function getMiddlewares(): array
     {
