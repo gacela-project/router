@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.15.1](https://github.com/gacela-project/router/compare/0.15.0...0.15.1) - 2026-12-23
+
+### Fixed
+
+- `MiddlewareInterface` says that `$next` takes the `Request` and returns a `string`. PHPStan and Psalm at their strictest level read the result of `$next($request)` as `mixed` and reported every middleware that returned it
+
 ## [0.15.0](https://github.com/gacela-project/router/compare/0.14.0...0.15.0) - 2026-12-23
 
 ### Added

@@ -22,36 +22,38 @@ final class MiddlewarePipeline
     ) {
     }
 
+    /**
+     * @param Closure(Request): string $finalHandler
+     */
     public function handle(Request $request, Closure $finalHandler): string
     {
-        /**
-         * @psalm-suppress MixedArgumentTypeCoercion
-         *
-         * @var Closure(Request): string $pipeline
-         */
         $pipeline = array_reduce(
             array_reverse($this->middlewares),
-            $this->carry(),
+            $this->wrap(...),
             $finalHandler,
         );
 
         return $pipeline($request);
     }
 
-    private function carry(): Closure
+    /**
+     * @param Closure(Request): string $next
+     * @param MiddlewareInterface|class-string<MiddlewareInterface> $middleware
+     *
+     * @return Closure(Request): string
+     */
+    private function wrap(Closure $next, MiddlewareInterface|string $middleware): Closure
     {
-        return function (Closure $next, MiddlewareInterface|string $middleware): Closure {
-            return function (Request $request) use ($next, $middleware): string {
-                if (is_string($middleware)) {
-                    /** @var MiddlewareInterface $instance */
-                    $instance = $this->container->get($middleware)
-                        ?? throw UnsupportedMiddlewareException::fromName($middleware);
-                } else {
-                    $instance = $middleware;
-                }
+        return function (Request $request) use ($next, $middleware): string {
+            if (is_string($middleware)) {
+                /** @var MiddlewareInterface $instance */
+                $instance = $this->container->get($middleware)
+                    ?? throw UnsupportedMiddlewareException::fromName($middleware);
+            } else {
+                $instance = $middleware;
+            }
 
-                return $instance->handle($request, $next);
-            };
+            return $instance->handle($request, $next);
         };
     }
 }
