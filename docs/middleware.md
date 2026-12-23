@@ -61,7 +61,7 @@ This one answers every `OPTIONS` request, so a route registered with `$routes->o
 runs. List the methods and headers your API accepts.
 
 The router looks for the route of the request it received. Passing another `Request` to
-`$next()` does not change the route: only the route middleware sees it.
+`$next()` does not change the route: only the middlewares that run after it see that one.
 
 The 404 and the 405 are exceptions, thrown by `$next($request)`. Code after that call does not
 run for them, or for any exception of the action, unless you put it in a `finally`. If you do
