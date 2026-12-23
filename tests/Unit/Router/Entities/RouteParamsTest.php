@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GacelaTest\Unit\Router\Entities;
 
+use Gacela\Container\Container;
 use Gacela\Router\Entities\Request;
 use Gacela\Router\Entities\Route;
 use Gacela\Router\Entities\RouteParams;
@@ -11,6 +12,11 @@ use Gacela\Router\Exceptions\UnsupportedParamTypeException;
 use GacelaTest\Feature\Router\Fixtures\FakeController;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+
+use function GacelaTest\countedPregMatchCalls;
+use function GacelaTest\resetPregMatchCalls;
+
+include_once __DIR__ . '/../../../preg_match.php';
 
 final class RouteParamsTest extends TestCase
 {
@@ -145,7 +151,7 @@ final class RouteParamsTest extends TestCase
                 self::resolve($route, '/expected/value');
                 self::fail('Expected UnsupportedParamTypeException');
             } catch (UnsupportedParamTypeException $exception) {
-                self::assertSame('Unsupported non-typed param. Must be a scalar or a backed enum.', $exception->getMessage());
+                self::assertSame("Param 'param' has no type. Must be a scalar, a backed enum or the Request.", $exception->getMessage());
             }
         }
 
@@ -162,9 +168,29 @@ final class RouteParamsTest extends TestCase
                 self::resolve($route, '/expected/value');
                 self::fail('Expected UnsupportedParamTypeException');
             } catch (UnsupportedParamTypeException $exception) {
-                self::assertSame("Unsupported param type 'array'. Must be a scalar or a backed enum.", $exception->getMessage());
+                self::assertSame("Unsupported type 'array' for param 'param'. Must be a scalar or a backed enum.", $exception->getMessage());
             }
         }
+    }
+
+    public function test_a_union_type_is_named_in_the_error(): void
+    {
+        $route = new Route(Request::METHOD_GET, 'expected/{param}', static fn (int|string $param): string => (string)$param);
+
+        $this->expectExceptionObject(new UnsupportedParamTypeException(
+            "Unsupported type 'string|int' for param 'param'. Must be a scalar or a backed enum.",
+        ));
+
+        self::resolve($route, '/expected/one');
+    }
+
+    public function test_a_route_without_params_runs_no_regex(): void
+    {
+        $route = new Route(Request::METHOD_GET, 'expected/uri', FakeController::class, 'basicAction');
+        resetPregMatchCalls();
+
+        self::assertSame([], self::resolve($route, '/expected/uri'));
+        self::assertSame(0, countedPregMatchCalls());
     }
 
     /**
@@ -175,7 +201,7 @@ final class RouteParamsTest extends TestCase
         $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
         $_SERVER['REQUEST_URI'] = $uri;
 
-        return (new RouteParams($route, Request::fromGlobals()))->getAll();
+        return (new RouteParams($route, Request::fromGlobals(), new Container()))->getAll();
     }
 
     /**

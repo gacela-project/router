@@ -51,4 +51,9 @@ namespace Gacela\Router\Entities {
     {
         rootHeader($header, $replace, $responseCode);
     }
+
+    function http_response_code(int $responseCode): void
+    {
+        rootHeader('', true, $responseCode);
+    }
 }

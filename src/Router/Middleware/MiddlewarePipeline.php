@@ -7,6 +7,7 @@ namespace Gacela\Router\Middleware;
 use Closure;
 use Gacela\Container\Container;
 use Gacela\Router\Entities\Request;
+use Gacela\Router\Exceptions\UnsupportedMiddlewareException;
 
 use function is_string;
 
@@ -16,6 +17,7 @@ final class MiddlewarePipeline
      * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middlewares
      */
     public function __construct(
+        private readonly Container $container,
         private readonly array $middlewares = [],
     ) {
     }
@@ -38,12 +40,12 @@ final class MiddlewarePipeline
 
     private function carry(): Closure
     {
-        return static function (Closure $next, MiddlewareInterface|string $middleware): Closure {
-            return static function (Request $request) use ($next, $middleware): string {
+        return function (Closure $next, MiddlewareInterface|string $middleware): Closure {
+            return function (Request $request) use ($next, $middleware): string {
                 if (is_string($middleware)) {
-                    /** @var class-string<MiddlewareInterface> $middleware */
                     /** @var MiddlewareInterface $instance */
-                    $instance = Container::create($middleware);
+                    $instance = $this->container->get($middleware)
+                        ?? throw UnsupportedMiddlewareException::fromName($middleware);
                 } else {
                     $instance = $middleware;
                 }

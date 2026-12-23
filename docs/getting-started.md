@@ -54,7 +54,7 @@ composer serve
 # equivalent to: php -S localhost:8081 example/example.php
 ```
 
-Then open <http://localhost:8081>. See [`example/example.php`](../example/example.php).
+Then open <http://localhost:8081>. The home page links to each route. See [`example/example.php`](../example/example.php).
 
 ## Next
 

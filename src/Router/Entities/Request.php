@@ -33,6 +33,9 @@ final class Request
     /** Where an absent or unusable REQUEST_URI resolves to. */
     private const DEFAULT_PATH = '/';
 
+    /** Read once: every candidate route of a request compares against it. */
+    private readonly string $path;
+
     /**
      * @param array<string, mixed> $query
      * @param array<string, mixed> $request
@@ -43,6 +46,7 @@ final class Request
         private array $request,
         private array $server,
     ) {
+        $this->path = $this->resolvePath();
     }
 
     public static function fromGlobals(): self
@@ -73,7 +77,18 @@ final class Request
 
     /**
      * The path of REQUEST_URI, or '/' when there is nothing usable to read.
-     *
+     */
+    public function path(): string
+    {
+        return $this->path;
+    }
+
+    public function get(string $key, mixed $default = null): mixed
+    {
+        return $this->request[$key] ?? $this->query[$key] ?? $default;
+    }
+
+    /**
      * A uri starting with '/' is origin-form, which is what a server receives, so
      * its path is everything before '?' or '#', untouched. Handing it to
      * parse_url() would read '//host/admin' as a host plus '/admin' and serve a
@@ -85,7 +100,7 @@ final class Request
      * '?a=1') and false when it cannot parse it at all ('http://:80'), so neither
      * can be handed back through a string return type.
      */
-    public function path(): string
+    private function resolvePath(): string
     {
         $uri = $this->serverString('REQUEST_URI');
 
@@ -97,18 +112,6 @@ final class Request
         return is_string($path) && trim($path, '/') !== ''
             ? $path
             : self::DEFAULT_PATH;
-    }
-
-    public function get(string $key, mixed $default = null): mixed
-    {
-        /** @var mixed $result */
-        $result = $this->request[$key] ?? $this->query[$key] ?? null;
-
-        if ($result !== null) {
-            return $result;
-        }
-
-        return $default;
     }
 
     /**

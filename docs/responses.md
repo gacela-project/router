@@ -28,6 +28,14 @@ public function __invoke(): Response
 }
 ```
 
+The third argument is the HTTP status, and it wins over one set by a header. Leave it out to
+keep the current status, which is 200 unless something set another:
+
+```php
+return new Response('Created', ['Location: /users/7'], 201);
+return new Response('', status: 204);
+```
+
 ## JsonResponse
 
 `JsonResponse` extends `Response`. It JSON-encodes the given array and adds
@@ -57,12 +65,12 @@ public function __invoke(): array
 }
 ```
 
-Reach for `JsonResponse` directly when you need extra headers alongside the JSON:
+Use `JsonResponse` directly when you need extra headers or another status with the JSON:
 
 ```php
 public function __invoke(): JsonResponse
 {
-    return new JsonResponse(['hello' => 'world'], ['Cache-Control: no-store']);
+    return new JsonResponse(['error' => 'Name is required'], ['Cache-Control: no-store'], 422);
 }
 ```
 

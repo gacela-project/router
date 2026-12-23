@@ -6,24 +6,20 @@ namespace Gacela\Router\Entities;
 
 use BackedEnum;
 use Closure;
+use Gacela\Container\Container;
 use Gacela\Router\Exceptions\InvalidEnumValueException;
 use Gacela\Router\Exceptions\InvalidParamValueException;
 use Gacela\Router\Exceptions\UnsupportedParamTypeException;
 use ReflectionClass;
 use ReflectionEnum;
 use ReflectionFunction;
+use ReflectionNamedType;
 
 use function is_object;
 use function is_subclass_of;
 
 final class RouteParams
 {
-    /** A whole segment: '{id}'. The name is what a PHP argument can be called. */
-    public const MANDATORY_PARAM_PATTERN = '#^\{[A-Za-z_][A-Za-z0-9_]*\}$#';
-
-    /** A whole segment: '{id?}'. */
-    public const OPTIONAL_PARAM_PATTERN = '#^\{[A-Za-z_][A-Za-z0-9_]*\?\}$#';
-
     /**
      * Signatures never change within a process, so each controller action is
      * reflected once. One entry per unique `Controller::action`.
@@ -38,6 +34,7 @@ final class RouteParams
     public function __construct(
         private Route $route,
         private Request $request,
+        private Container $container,
     ) {
         $this->params = $this->getParams();
     }
@@ -56,30 +53,19 @@ final class RouteParams
     private function getParams(): array
     {
         $params = [];
-        $pathParamKeys = [];
-        $pathParamValues = [];
-
-        // Unmatched groups come back as null instead of vanishing, so a trailing
-        // optional left out of the request keeps every value at its key's position.
-        preg_match($this->route->getPathPattern(), '/' . $this->route->path(), $pathParamKeys, PREG_UNMATCHED_AS_NULL);
-        preg_match($this->route->getPathPattern(), $this->request->path(), $pathParamValues, PREG_UNMATCHED_AS_NULL);
-
-        unset($pathParamKeys[0], $pathParamValues[0]);
-
-        $pathParams = [];
-        foreach ($pathParamKeys as $position => $key) {
-            $value = $pathParamValues[$position] ?? null;
-
-            if ($key !== null && $value !== null) {
-                $pathParams[trim($key, '{?}')] = rawurldecode($value);
-            }
-        }
+        $pathParams = $this->pathParams();
 
         foreach (self::actionParams($this->route) as $actionParam) {
             ['name' => $paramName, 'type' => $paramType, 'enumBacking' => $enumBacking] = $actionParam;
 
-            if (isset($pathParams[$paramName])) {
-                /** @var string $rawValue */
+            if ($paramType === Request::class) {
+                /**
+                 * Through the container, so a Request the user bound wins here too.
+                 *
+                 * @psalm-suppress MixedAssignment
+                 */
+                $params[$paramName] = $this->container->get(Request::class);
+            } elseif (isset($pathParams[$paramName])) {
                 $rawValue = $pathParams[$paramName];
 
                 $params[$paramName] = $enumBacking === null
@@ -89,6 +75,47 @@ final class RouteParams
         }
 
         return $params;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function pathParams(): array
+    {
+        $path = $this->route->path();
+
+        if (!str_contains($path, '{')) {
+            return [];
+        }
+
+        $pattern = $this->route->getPathPattern();
+
+        preg_match_all('#\{\w+\??\}#', $path, $placeholders);
+
+        // The path matched against its own pattern tells which group holds each
+        // param. A custom pattern may not find them all, as '(\d+)' does not find
+        // '{id}': its groups then fill the params in order.
+        preg_match($pattern, '/' . $path, $names);
+        if (array_diff($placeholders[0], $names) !== []) {
+            $names = ['', ...$placeholders[0]];
+        }
+
+        // Unmatched groups come back as null instead of vanishing, so a trailing
+        // optional left out of the request keeps every value at its own position.
+        preg_match($pattern, $this->request->path(), $values, PREG_UNMATCHED_AS_NULL);
+
+        unset($names[0]);
+
+        $pathParams = [];
+        foreach ($names as $position => $name) {
+            $value = $values[$position] ?? null;
+
+            if ($value !== null) {
+                $pathParams[trim($name, '{?}')] = rawurldecode($value);
+            }
+        }
+
+        return $pathParams;
     }
 
     /**
@@ -127,12 +154,14 @@ final class RouteParams
         $actionParams = [];
 
         foreach ($signature->getParameters() as $actionParam) {
-            /** @var string|null $paramType */
-            $paramType = $actionParam->getType()?->__toString();
+            $type = $actionParam->getType();
 
-            if ($paramType === null) {
-                throw UnsupportedParamTypeException::nonTyped();
+            if ($type === null) {
+                throw UnsupportedParamTypeException::nonTyped($actionParam->getName());
             }
+
+            // getName() leaves out the '?', so '?int' takes a path value as 'int' does.
+            $paramType = $type instanceof ReflectionNamedType ? $type->getName() : (string)$type;
 
             $actionParams[] = [
                 'name' => $actionParam->getName(),
@@ -170,7 +199,7 @@ final class RouteParams
             'int' => filter_var($rawValue, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE),
             'float' => filter_var($rawValue, FILTER_VALIDATE_FLOAT, FILTER_NULL_ON_FAILURE),
             'bool' => filter_var($rawValue, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE),
-            default => throw UnsupportedParamTypeException::fromType($type),
+            default => throw UnsupportedParamTypeException::fromType($name, $type),
         };
 
         return $value ?? throw InvalidParamValueException::forParam($name, $type, $rawValue);

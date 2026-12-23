@@ -14,8 +14,8 @@ use function is_scalar;
 
 final class UrlGenerator
 {
-    /** @var array<string, Route>|null */
-    private ?array $named = null;
+    /** @var array<string, Route> */
+    private array $named = [];
 
     public function __construct(
         private readonly Routes $routes,
@@ -29,7 +29,9 @@ final class UrlGenerator
      */
     public function generate(string $name, array $params = []): string
     {
-        $route = $this->named()[$name] ?? throw UrlGenerationException::unknownName($name);
+        $route = $this->named[$name]
+            ?? $this->indexNames()[$name]
+            ?? throw UrlGenerationException::unknownName($name);
 
         $segments = [];
 
@@ -63,17 +65,13 @@ final class UrlGenerator
     }
 
     /**
-     * Names are indexed on first use: a route is named after Routes hands it
-     * back, so the map can only be complete once configuration has finished.
+     * Runs again for any name it does not know yet: a route is named after Routes
+     * hands it back, and configure() may add routes once urls have been generated.
      *
      * @return array<string, Route>
      */
-    private function named(): array
+    private function indexNames(): array
     {
-        if ($this->named !== null) {
-            return $this->named;
-        }
-
         $named = [];
 
         foreach ($this->routes->getAllRoutes() as $route) {

@@ -37,15 +37,15 @@ final class Routes
     private array $prefixes = [];
 
     /**
-     * Paths with no {param}, keyed for an O(1) lookup.
+     * Paths with no {param} and no custom pattern, keyed for an O(1) lookup.
      *
      * @var array<string, array<string, Route>> method => path => route
      */
     private array $staticRoutes = [];
 
     /**
-     * Paths with at least one {param}, still matched by regex, but only the
-     * bucket for the request's method is ever scanned.
+     * Every other path, still matched by regex, but only the bucket for the
+     * request's method is ever scanned.
      *
      * @var array<string, list<Route>> method => routes
      */
@@ -87,12 +87,8 @@ final class Routes
         string $destination,
         int $status = 302,
         ?string $method = null,
-    ): void {
-        if ($method === null) {
-            $this->addRoute(Request::ALL_METHODS, $uri, new RedirectController($destination, $status));
-        } else {
-            $this->addRoute([$method], $uri, new RedirectController($destination, $status));
-        }
+    ): Route {
+        return $this->addRoute($method ?? Request::ALL_METHODS, $uri, new RedirectController($destination, $status));
     }
 
     /**
@@ -235,7 +231,8 @@ final class Routes
         // ->middleware() chaining has to cover every method it was declared with.
         $route = new Route($methods, $path, $controller, $action, $pathPattern);
         $this->routes[] = $route;
-        $this->index($route, $methods, $path);
+        // A custom pattern decides what matches, so its path cannot be looked up as text.
+        $this->index($route, $methods, $path, $pathPattern !== null || str_contains($path, '{'));
 
         return $route;
     }
@@ -262,9 +259,8 @@ final class Routes
     /**
      * @param array<string> $methods
      */
-    private function index(Route $route, array $methods, string $path): void
+    private function index(Route $route, array $methods, string $path, bool $isDynamic): void
     {
-        $isDynamic = str_contains($path, '{');
         $key = self::staticKey($path);
 
         foreach ($methods as $method) {

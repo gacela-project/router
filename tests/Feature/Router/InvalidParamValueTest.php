@@ -25,7 +25,7 @@ final class InvalidParamValueTest extends HeaderTestCase
         $this->get("/typed/{$value}", $action);
 
         $this->expectOutputString('');
-        self::assertSame(['HTTP/1.0 404 Not Found'], array_column($this->headers(), 'header'));
+        self::assertSame(['HTTP/1.1 404 Not Found'], array_column($this->headers(), 'header'));
     }
 
     public static function invalidValueProvider(): Generator
@@ -80,7 +80,7 @@ final class InvalidParamValueTest extends HeaderTestCase
         $router->run();
 
         $this->expectOutputString('');
-        self::assertSame(['HTTP/1.0 404 Not Found'], array_column($this->headers(), 'header'));
+        self::assertSame(['HTTP/1.1 404 Not Found'], array_column($this->headers(), 'header'));
     }
 
     public function test_one_handler_can_answer_for_scalar_and_enum_params(): void

@@ -154,4 +154,30 @@ final class RouterResponseTest extends HeaderTestCase
             ],
         ], $this->headers());
     }
+
+    #[DataProvider('statusProvider')]
+    public function test_a_response_sends_its_status_after_its_headers(Response $response, array $headers): void
+    {
+        $_SERVER['REQUEST_URI'] = '/uri';
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $router = new Router(static function (Routes $routes) use ($response): void {
+            $routes->get('uri', static fn (): Response => $response);
+        });
+        $router->run();
+
+        $this->expectOutputString('["a"]');
+
+        self::assertSame($headers, array_map(
+            static fn (array $header): array => [$header['header'], $header['response_code']],
+            $this->headers(),
+        ));
+    }
+
+    public static function statusProvider(): Generator
+    {
+        yield 'no status' => [new Response('["a"]', ['X-A: b']), [['X-A: b', 0]]];
+        yield 'response' => [new Response('["a"]', ['X-A: b'], 201), [['X-A: b', 0], ['', 201]]];
+        yield 'json' => [new JsonResponse(['a'], status: 422), [['Content-Type: application/json', 0], ['', 422]]];
+    }
 }

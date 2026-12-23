@@ -255,4 +255,17 @@ final class NamedRouteTest extends TestCase
         });
         $router->run();
     }
+
+    public function test_a_route_named_after_the_first_url_was_generated_is_found(): void
+    {
+        $routes = new Routes();
+        $routes->get('first', FakeController::class, 'basicAction')->name('first');
+        $generator = new UrlGenerator($routes);
+
+        self::assertSame('/first', $generator->generate('first'));
+
+        $routes->get('second', FakeController::class, 'basicAction')->name('second');
+
+        self::assertSame('/second', $generator->generate('second'));
+    }
 }

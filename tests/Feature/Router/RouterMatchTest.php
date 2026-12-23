@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace GacelaTest\Feature\Router;
 
+use Gacela\Router\Configure\Handlers;
 use Gacela\Router\Configure\Routes;
 use Gacela\Router\Entities\Request;
 use Gacela\Router\Exceptions\MalformedPathException;
+use Gacela\Router\Exceptions\NotFound404Exception;
 use Gacela\Router\Exceptions\UnsupportedHttpMethodException;
 use Gacela\Router\Router;
 use GacelaTest\Feature\Router\Fixtures\FakeController;
@@ -305,5 +307,40 @@ final class RouterMatchTest extends TestCase
         yield [Request::METHOD_POST, [Request::METHOD_GET, Request::METHOD_POST]];
         yield [Request::METHOD_PATCH, [Request::METHOD_PATCH, Request::METHOD_PUT]];
         yield [Request::METHOD_PUT, [Request::METHOD_PATCH, Request::METHOD_PUT]];
+    }
+
+    #[DataProvider('customPatternProvider')]
+    public function test_a_custom_pattern_decides_the_match_and_fills_the_params(string $uri, string $expected): void
+    {
+        $_SERVER['REQUEST_URI'] = $uri;
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $this->expectOutputString($expected);
+
+        $router = new Router(static function (Routes $routes, Handlers $handlers): void {
+            $routes->get(
+                'posts/{year}/{slug}',
+                static fn (int $year, string $slug): string => "{$year} {$slug}",
+                pathPattern: '#^/posts/(\d{4})-([a-z]+)$#',
+            );
+            $routes->get(
+                'docs/{version}/{page}',
+                static fn (string $page, string $version = 'latest'): string => "{$version} {$page}",
+                pathPattern: '#^/docs/(?:(v\d+)/)?(.+)$#',
+            );
+            $routes->get('feed', static fn (): string => 'feed', pathPattern: '#^/feed(?:\.xml)?$#');
+            $handlers->handle(NotFound404Exception::class, static fn (): string => 'not found');
+        });
+        $router->run();
+    }
+
+    public static function customPatternProvider(): Generator
+    {
+        yield 'groups fill the params in order' => ['/posts/2026-hello', '2026 hello'];
+        yield 'the pattern refuses' => ['/posts/26-hello', 'not found'];
+        yield 'groups that split the path in another way' => ['/docs/v2/intro', 'v2 intro'];
+        yield 'an optional group left out' => ['/docs/guide/intro', 'latest guide/intro'];
+        yield 'a path with no param' => ['/feed', 'feed'];
+        yield 'a path with no param, by pattern only' => ['/feed.xml', 'feed'];
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Gacela\Router\Entities;
 
 use Gacela\Container\Container;
-use Gacela\Router\Configure\Bindings;
 use Gacela\Router\Middleware\MiddlewareInterface;
 use Gacela\Router\Validators\PathPatternGenerator;
 use Stringable;
@@ -23,6 +22,9 @@ final class Route
     /** @var array<string> */
     private readonly array $methods;
 
+    /** What every matching path starts with: cheaper to compare than to run the regex. */
+    private readonly string $literalPrefix;
+
     /**
      * @param string|array<string> $methods
      * @param object|class-string $controller
@@ -35,25 +37,25 @@ final class Route
         private ?string $pathPattern = null,
     ) {
         $this->methods = is_string($methods) ? [$methods] : $methods;
+
+        // Without its last slash, since 'custom/{id?}' also matches '/custom'. A
+        // custom pattern may match any path, so it has no prefix to rely on.
+        $this->literalPrefix = $pathPattern === null
+            ? '/' . rtrim(substr($path, 0, strcspn($path, '{')), '/')
+            : '';
     }
 
     /**
      * @psalm-suppress MixedMethodCall
      */
-    public function run(Bindings $bindings, Request $request): string|Stringable
+    public function run(Container $container, Request $request): string|Stringable
     {
-        $params = (new RouteParams($this, $request))->getAll();
+        $params = (new RouteParams($this, $request, $container))->getAll();
 
-        if (is_object($this->controller)) {
-            $controller = $this->controller;
-        } else {
-            // The request of this run, unless the user bound their own. Building it
-            // here keeps a long-lived router from handing every controller the
-            // request that existed when the router was constructed.
-            $creator = new Container($bindings->getAllBindings() + [Request::class => $request]);
-            /** @var object $controller */
-            $controller = $creator->get($this->controller);
-        }
+        /** @var object $controller */
+        $controller = is_object($this->controller)
+            ? $this->controller
+            : $container->get($this->controller);
 
         /** @var mixed $response */
         $response = $controller->{$this->action}(...$params);
@@ -124,7 +126,8 @@ final class Route
 
     public function pathMatches(Request $request): bool
     {
-        return (bool)preg_match($this->getPathPattern(), $request->path());
+        return str_starts_with($request->path(), $this->literalPrefix)
+            && preg_match($this->getPathPattern(), $request->path()) === 1;
     }
 
     private function methodMatches(Request $request): bool

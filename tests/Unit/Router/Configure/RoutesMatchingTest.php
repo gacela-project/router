@@ -287,6 +287,22 @@ final class RoutesMatchingTest extends TestCase
         ));
     }
 
+    public function test_a_dynamic_route_with_another_literal_start_runs_no_regex(): void
+    {
+        $routes = new Routes();
+        foreach (range(1, 10) as $i) {
+            $routes->get("other/{$i}/{param}", FakeController::class, 'stringParamAction');
+        }
+        $routes->get('expected/{param?}', FakeController::class, 'stringParamAction');
+
+        // Without its slash too, which the optional param leaves out.
+        $route = $routes->findMatching(self::request(Request::METHOD_GET, '/expected'));
+
+        self::assertNotNull($route);
+        self::assertSame('expected/{param?}', $route->path());
+        self::assertSame(1, countedPregMatchCalls());
+    }
+
     private static function request(string $method, string $uri): Request
     {
         $_SERVER['REQUEST_METHOD'] = $method;

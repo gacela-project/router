@@ -63,7 +63,9 @@ $routes->get('/', HomeController::class)->middleware('web');
 ## Resolution and order
 
 - A middleware can be given as an **instance** or as a **`class-string`**. A class
-  string is resolved through the container when the pipeline runs.
+  string is resolved through the container when the pipeline runs, so its constructor can
+  ask for anything you bound with `Bindings`.
 - A per-route `->middleware('name')` referencing a defined group expands to that
-  group's middlewares.
+  group's middlewares. A group cannot contain another group.
+- A name that is neither a group nor a class throws `UnsupportedMiddlewareException`.
 - **Global middlewares run before route middlewares**, each in registration order.

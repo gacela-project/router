@@ -143,7 +143,7 @@ final class MethodNotAllowedTest extends HeaderTestCase
         $router->run();
 
         self::assertSame([
-            ['header' => 'HTTP/1.0 404 Not Found', 'replace' => true, 'response_code' => 0],
+            ['header' => 'HTTP/1.1 404 Not Found', 'replace' => true, 'response_code' => 0],
         ], $this->headers());
     }
 
@@ -157,7 +157,7 @@ final class MethodNotAllowedTest extends HeaderTestCase
         $router->run();
 
         self::assertSame([
-            ['header' => 'HTTP/1.0 404 Not Found', 'replace' => true, 'response_code' => 0],
+            ['header' => 'HTTP/1.1 404 Not Found', 'replace' => true, 'response_code' => 0],
         ], $this->headers());
     }
 
