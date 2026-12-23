@@ -2,17 +2,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- An action can take the `Request` as an argument, next to its path parameters. A closure had no way to receive it
+- `Response` and `JsonResponse` take a status as their last argument: `new JsonResponse(['error' => '...'], status: 422)`
+
 ### Changed
 
-- **BC** Requires PHP `>=8.3` (was `>=8.1`), matching the floor Gacela 2.0 set
-- **BC** Requires `gacela-project/container: ^2.3` (was `^0.10`) and, for the optional Gacela integration, `gacela-project/gacela: ^2.9` (was `^1.19`). `RouterGacelaConfig` needed no change: it already used `addBinding()`, the name Gacela 2.0 kept
-- Dev tooling moved to PHPUnit 12 and Infection 0.34, and CI runs on PHP 8.3 to 8.6
+- **BC** Requires `gacela-project/container: ^2.3` (was `^2.1`) and, for the optional Gacela integration, `gacela-project/gacela: ^2.9` (was `^2.4`). `RouterGacelaConfig` needed no change
 - **BC** Global middlewares run for every request, also when it ends in a 404 or a 405. The route used to be looked up first, so they never ran for those. A header set before `$next()` is now sent with an error response, and a middleware can answer a request no route matches, such as a CORS preflight. A global middleware that throws or answers early, such as one that checks a token, now does so before a 404
 - Registering the routes and answering one request takes 36 to 45% less time, and about half for a 404. Measured with 20 and 100 routes on PHP 8.3 without opcache (see `tests/benchmark-request.php`). Checking a path takes at most one regex instead of several per segment, a dynamic route runs its regex only when the request path starts with the route's own text, the request path is read once per request, and one container serves the whole run
 - The built-in 404 handlers send `HTTP/1.1 404 Not Found` instead of `HTTP/1.0`, as the 405 and 500 ones do
 - `Routes::redirect()` returns the `Route`, so a redirect can have a name and middleware
 - The package no longer ships its development files (`.agnostic-ai/`, `agnostic-ai.yaml`, `infection.json5`)
 - `composer serve` opens on a page that links to every example route
+- CI also runs on PHP 8.6
 
 ### Fixed
 
@@ -36,11 +40,11 @@
 - `JsonResponse` keeps a `Content-Type` header the caller passes, whatever its case or parameters, instead of sending its own `Content-Type: application/json` after it and overwriting it. `content-type: application/json; charset=utf-8` used to be replaced by the bare default
 - A `REQUEST_URI` such as `//evil.example/admin` no longer resolves to the `/admin` route. A uri starting with `/` is now read as sent, up to `?` or `#`, instead of going through `parse_url()`, which took the leading `//` for a host and let the request slip past path rules enforced by a front proxy. Absolute-form uris still go through `parse_url()`, and a path of only slashes still resolves to `/`
 - An omitted trailing optional parameter no longer unbinds the mandatory ones before it: `posts/{id}/comments/{commentId?}` called as `/posts/5/comments` now passes `id = 5` instead of failing with an `ArgumentCountError`, and `{a?}/{b?}` called as `/x` binds `a`, not `b`
-- `RouterRedirectTest`'s three-column data provider fed two tests that declare fewer arguments. PHPUnit 12 reports it; before, the extra columns were silently dropped. Each test now takes a provider yielding exactly what it declares, derived from the one set of cases
+
+## [0.14.0](https://github.com/gacela-project/router/compare/0.13.0...0.14.0) - 2026-08-17
 
 ### Added
-- An action can take the `Request` as an argument, next to its path parameters. A closure had no way to receive it
-- `Response` and `JsonResponse` take a status as their last argument: `new JsonResponse(['error' => '...'], status: 422)`
+
 - `Routes::group()` registers routes under a shared path prefix, so it no longer has to be repeated per route. Groups nest and compose outermost-first, `'/'` inside a group resolves to the prefix itself, and a prefix may carry `{params}` that reach the action. The composed path is validated, so a malformed prefix throws `MalformedPathException` naming the full path
 - Routes can be named with `->name('user.show')`, and `UrlGenerator::generate()` builds their urls, filling `{params}` by name and omitting absent optionals. `UrlGenerator` is bound automatically, so a controller can type-hint it. Unknown names, duplicate names, missing mandatory params and unsupported param types all throw `UrlGenerationException`
 - A path parameter binds to a backed enum when the action argument is typed as one, for both string- and int-backed enums. A URL value with no matching case throws `InvalidEnumValueException` rather than a raw `ValueError`, and an int-backed enum rejects a non-numeric segment instead of coercing it to `0`. Pure enums remain unsupported, having no value to match against
@@ -51,12 +55,18 @@
 - `Request::method()` returns the current HTTP method
 
 ### Changed
+
+- **BC** Requires PHP `>=8.3` (was `>=8.1`), matching the floor Gacela 2.0 set
+- **BC** Requires `gacela-project/container: ^2.1` (was `^0.10`) and, for the optional Gacela integration, `gacela-project/gacela: ^2.4` (was `^1.19`). `RouterGacelaConfig` needed no change: it already used `addBinding()`, the name Gacela 2.0 kept
+- Dev tooling moved to PHPUnit 12 and Infection 0.34, and CI runs on PHP 8.3 to 8.5
 - Controller action signatures are reflected once per `Controller::action` and cached for the process, instead of on every matched request. Resolving the parameters of a 3-argument action is ~2.5x faster
 - Routes with no `{param}` now resolve by an exact map lookup keyed by HTTP method, running no regex at all, and dynamic routes are only scanned within the request's method bucket. With 100 competing routes and the match registered last, a static lookup goes from 101 regex evaluations to 0 (see `tests/benchmark-routing.php`)
 - A static route now wins over a dynamic one that would also match, whatever the registration order. Between two dynamic routes the first registered still wins
 - A regex metacharacter in a static path is now matched literally. `$routes->get('a.c', ...)` previously also matched `/abc`, because the path was compiled into a regex where `.` was a wildcard
 
 ### Fixed
+
+- `RouterRedirectTest`'s three-column data provider fed two tests that declare fewer arguments. PHPUnit 12 reports it; before, the extra columns were silently dropped. Each test now takes a provider yielding exactly what it declares, derived from the one set of cases
 - A path segment of `0` is no longer rejected as malformed. `PathValidator` tested segments with `!$part`, and `'0'` is falsy in PHP, so `products/0`, `page/0/items` and `0` all threw `MalformedPathException`
 - `Request::path()` no longer throws a `TypeError` when `REQUEST_URI` is missing or malformed. `parse_url()` returns `null` for a uri with no path and `false` for one it cannot parse, neither of which satisfies the `string` return type; all such cases now resolve to `/`. `Request::method()` had the same flaw and returns `''` when `REQUEST_METHOD` is absent or not a string, which matches no route
 - `Error` thrown while handling a request is now caught and dispatched to a handler like any `Exception`. `Router::run()` caught only `Exception`, so a `TypeError`, `ArgumentCountError` or `DivisionByZeroError` escaped the `Handlers` mechanism and surfaced as a PHP fatal error page with a 200 status instead of a 500
