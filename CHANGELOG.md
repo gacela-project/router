@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.15.0](https://github.com/gacela-project/router/compare/0.14.0...0.15.0) - 2026-12-23
+
 ### Added
 
 - An action can take the `Request` as an argument, next to its path parameters. A closure had no way to receive it
