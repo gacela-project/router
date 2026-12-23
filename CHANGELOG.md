@@ -101,30 +101,30 @@
 - Upgrade gacela:^1.4 and container:^0.5
 
 
-## [0.10.0](https://github.com/gacela-project/router/compare/0.10.0...0.11.0) - 2023-04-27
+## [0.10.0](https://github.com/gacela-project/router/compare/0.9.0...0.10.0) - 2023-04-27
 
 - Add Infection
 - Create RouterInterface
 - Group Configure classes in the same dir
 - Add adapter RouterGacelaConfig
 
-## [0.9.0](https://github.com/gacela-project/router/compare/0.9.0...0.10.0) - 2023-04-27
+## [0.9.0](https://github.com/gacela-project/router/compare/0.8.0...0.9.0) - 2023-04-27
 
 - Allow adding routes in different steps
 - Unify Router use
 - Refactor Router Static Methods
 
-## [0.8.0](https://github.com/gacela-project/router/compare/0.8.0...0.9.0) - 2023-04-24
+## [0.8.0](https://github.com/gacela-project/router/compare/0.7.0...0.8.0) - 2023-04-24
 
 - Require response to be a string or implements Stringable
 - Simplify Route::requestMatches implementation
 
-## [0.7.0](https://github.com/gacela-project/router/compare/0.7.0...0.8.0) - 2023-04-22
+## [0.7.0](https://github.com/gacela-project/router/compare/0.6.0...0.7.0) - 2023-04-22
 
 - Create JsonResponse
 - Allow headers in Response
 
-## [0.6.0](https://github.com/gacela-project/router/compare/0.6.0...0.7.0) - 2023-04-21
+## [0.6.0](https://github.com/gacela-project/router/compare/0.5.0...0.6.0) - 2023-04-21
 
 - Move and fix 404 tests
 - Error handler
