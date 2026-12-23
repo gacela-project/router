@@ -83,7 +83,10 @@ $routes->get(
 
 The pattern runs on the whole path, leading slash included, and it alone decides the match.
 Its capture groups fill the parameters in order: here `2026` is `year` and `hello` is `slug`.
-Write any other group as `(?:...)`, so it does not count as a parameter. The path still names the parameters and builds the
+Write any other group as `(?:...)`, so it does not count as a parameter. The
+exception is a pattern loose enough to match the path as you wrote it, such as
+`#^/(api)/([^/]+)$#` for `api/{id}`: each parameter then takes the group that holds its own
+placeholder, so `(api)` is skipped. The path still names the parameters and builds the
 [URL of a named route](url-generation.md), so keep the two consistent when you generate URLs.
 
 ## Parameters passed to the action
