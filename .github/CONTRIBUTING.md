@@ -33,7 +33,7 @@ Run Psalm and PHPStan one after the other, not at the same time.
 2. Add a test next to the ones for the same code. `tests/Unit` covers one class, and `tests/Feature` drives the router through `Router::run()`. Tests that check headers extend `HeaderTestCase`.
 3. If users can see the change, update the matching page in `docs/` and add a line under `[Unreleased]` in `CHANGELOG.md`.
 4. Commit with a [conventional commit](https://www.conventionalcommits.org/) message, for example `fix(routing): match a trailing optional param only at a segment boundary`. Mark a breaking change with `!` after the type.
-5. Open a pull request and fill in the template. CI runs formatting, static analysis and the tests on PHP 8.3, 8.4 and 8.5, with locked and with the newest dependencies.
+5. Open a pull request and fill in the template. CI runs formatting, static analysis and the tests on PHP 8.3 to 8.6, with locked and with the newest dependencies.
 
 Keep each pull request to one issue. Put unrelated findings in a new issue.
 
