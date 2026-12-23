@@ -11,6 +11,6 @@ final class UnsupportedRouterConfigureCallableParamException extends RuntimeExce
 {
     public static function fromName(ReflectionParameter $name): self
     {
-        return new self("'{$name->getName()}' parameter in configuration Closure for Router must be from types Routes, Bindings or Handlers.");
+        return new self("'{$name->getName()}' parameter in configuration Closure for Router must be of type Routes, Bindings, Handlers or Middlewares.");
     }
 }

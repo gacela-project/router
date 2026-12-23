@@ -7,7 +7,9 @@ namespace GacelaTest\Feature\Router;
 use Gacela\Router\Configure\Routes;
 use Gacela\Router\Entities\Request;
 use Gacela\Router\Router;
+use Gacela\Router\UrlGenerator;
 use GacelaTest\Feature\HeaderTestCase;
+use GacelaTest\Feature\Router\Fixtures\FakeMiddleware;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class RouterRedirectTest extends HeaderTestCase
@@ -106,5 +108,38 @@ final class RouterRedirectTest extends HeaderTestCase
         yield ['https://katarn.es/', 302, Request::METHOD_PUT];
         yield ['https://jesusvalera.github.io/', 303, Request::METHOD_DELETE];
         yield ['https://github.com/ImanolRP', 307, Request::METHOD_PATCH];
+    }
+
+    public function test_a_redirect_can_be_named_and_have_middleware(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/old';
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $this->expectOutputString('[TEST][/TEST]');
+
+        $routes = null;
+        $router = new Router(static function (Routes $r) use (&$routes): void {
+            $r->redirect('old', '/new')->name('old')->middleware(FakeMiddleware::class);
+            $routes = $r;
+        });
+        $router->run();
+
+        self::assertSame('/old', (new UrlGenerator($routes))->generate('old'));
+    }
+
+    public function test_a_redirect_limited_to_one_method_refuses_the_others(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/form';
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $router = new Router(static function (Routes $routes): void {
+            $routes->redirect('form', '/thanks', 302, Request::METHOD_POST);
+        });
+        $router->run();
+
+        self::assertSame(
+            ['HTTP/1.1 405 Method Not Allowed', 'Allow: POST'],
+            array_column($this->headers(), 'header'),
+        );
     }
 }

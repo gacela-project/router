@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace GacelaTest\Feature\Router;
 
+use Gacela\Router\Configure\Bindings;
 use Gacela\Router\Configure\Routes;
 use Gacela\Router\Entities\Request;
 use Gacela\Router\Router;
 use GacelaTest\Feature\Router\Fixtures\FakeController;
 use GacelaTest\Feature\Router\Fixtures\FakeControllerWithRequest;
+use GacelaTest\Feature\Router\Fixtures\FakeStringEnum;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -274,6 +276,62 @@ final class RouterParamTest extends TestCase
 
         $router = new Router(static function (Routes $routes): void {
             $routes->get('expected/uri', FakeControllerWithRequest::class);
+        });
+        $router->run();
+    }
+
+    #[DataProvider('nullableProvider')]
+    public function test_a_nullable_argument_takes_the_path_value(string $uri, string $expected): void
+    {
+        $_SERVER['REQUEST_URI'] = $uri;
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $this->expectOutputString($expected);
+
+        $router = new Router(static function (Routes $routes): void {
+            $routes->get('int/{param?}', static fn (?int $param = null): string => var_export($param, true));
+            $routes->get('enum/{param?}', static fn (?FakeStringEnum $param = null): string => $param->name ?? 'none');
+        });
+        $router->run();
+    }
+
+    public static function nullableProvider(): iterable
+    {
+        yield 'int given' => ['/int/42', '42'];
+        yield 'int omitted' => ['/int', 'NULL'];
+        yield 'enum given' => ['/enum/' . FakeStringEnum::cases()[0]->value, FakeStringEnum::cases()[0]->name];
+        yield 'enum omitted' => ['/enum', 'none'];
+    }
+
+    public function test_an_action_can_ask_for_the_request_next_to_its_params(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/users/7?tab=posts';
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+        $_GET = ['tab' => 'posts'];
+
+        $this->expectOutputString('7 posts');
+
+        $router = new Router(static function (Routes $routes): void {
+            $routes->get(
+                'users/{id}',
+                static fn (Request $request, int $id): string => "{$id} {$request->get('tab')}",
+            );
+        });
+        $router->run();
+    }
+
+    public function test_an_action_gets_the_request_the_user_bound(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+        $_SERVER['REQUEST_URI'] = '/bound';
+        $bound = Request::fromGlobals();
+        $_SERVER['REQUEST_URI'] = '/current';
+
+        $this->expectOutputString('/bound');
+
+        $router = new Router(static function (Routes $routes, Bindings $bindings) use ($bound): void {
+            $bindings->bind(Request::class, $bound);
+            $routes->get('current', static fn (Request $request): string => $request->path());
         });
         $router->run();
     }

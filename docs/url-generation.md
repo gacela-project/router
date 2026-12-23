@@ -77,6 +77,6 @@ Everything throws `UrlGenerationException`, so one handler covers the lot:
 | Param is an array/object/bool | `Unsupported type 'array' for param 'id' generating the url for route 'x'.` |
 
 Names are indexed the first time a URL is generated, not at registration: a route is
-named *after* `Routes` hands it back, so the map is only complete once the configure
-closure has finished. A duplicate name therefore surfaces on first use rather than at
-registration time.
+named *after* `Routes` hands it back. A duplicate name therefore surfaces on first use rather
+than at registration time. A name the index does not have makes it read the routes again, so
+you can add routes with `configure()` after a URL has been generated.

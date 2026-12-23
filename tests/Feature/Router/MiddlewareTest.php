@@ -5,13 +5,19 @@ declare(strict_types=1);
 namespace GacelaTest\Feature\Router;
 
 use Closure;
+use Gacela\Router\Configure\Bindings;
+use Gacela\Router\Configure\Handlers;
 use Gacela\Router\Configure\Middlewares;
 use Gacela\Router\Configure\Routes;
 use Gacela\Router\Entities\Request;
+use Gacela\Router\Exceptions\UnsupportedMiddlewareException;
 use Gacela\Router\Middleware\MiddlewareInterface;
 use Gacela\Router\Router;
 use GacelaTest\Feature\HeaderTestCase;
+use GacelaTest\Feature\Router\Fake\Name;
+use GacelaTest\Feature\Router\Fake\NameInterface;
 use GacelaTest\Feature\Router\Fixtures\FakeMiddleware;
+use GacelaTest\Feature\Router\Fixtures\FakeMiddlewareWithDependencies;
 use Generator;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -253,6 +259,50 @@ final class MiddlewareTest extends HeaderTestCase
 
             yield $method => [$method];
         }
+    }
+
+    public function test_a_class_string_middleware_gets_the_bound_dependencies(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/expected/uri';
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $this->expectOutputString('[Bound]CONTENT');
+
+        $router = new Router(static function (Routes $routes, Bindings $bindings): void {
+            $bindings->bind(NameInterface::class, new Name('Bound'));
+            $routes->get('expected/uri', static fn (): string => 'CONTENT')
+                ->middleware(FakeMiddlewareWithDependencies::class);
+        });
+        $router->run();
+    }
+
+    #[DataProvider('unknownMiddlewareProvider')]
+    public function test_an_unknown_middleware_is_named_in_the_error(string $middleware): void
+    {
+        $_SERVER['REQUEST_URI'] = '/expected/uri';
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $this->expectOutputString(
+            "Unknown middleware 'wbe'. Must be a class implementing MiddlewareInterface, or a group name used outside another group.",
+        );
+
+        $router = new Router(
+            static function (Routes $routes, Middlewares $middlewares, Handlers $handlers) use ($middleware): void {
+                $middlewares->group('web', ['wbe']);
+                $routes->get('expected/uri', static fn (): string => 'CONTENT')->middleware($middleware);
+                $handlers->handle(
+                    UnsupportedMiddlewareException::class,
+                    static fn (UnsupportedMiddlewareException $exception): string => $exception->getMessage(),
+                );
+            },
+        );
+        $router->run();
+    }
+
+    public static function unknownMiddlewareProvider(): Generator
+    {
+        yield 'on the route' => ['wbe'];
+        yield 'inside a group' => ['web'];
     }
 
     private static function createAnonMiddleware(string $tag): MiddlewareInterface

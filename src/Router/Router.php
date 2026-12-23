@@ -79,6 +79,11 @@ final class Router implements RouterInterface
 
     private function resolveOutput(Request $request): string
     {
+        // One container per run, shared by middlewares, controller and handler. It
+        // holds the request of this run, unless the user bound their own, so a
+        // long-lived router never hands out an earlier one.
+        $container = new Container($this->bindings->getAllBindings() + [Request::class => $request]);
+
         try {
             $route = $this->findRoute($request);
 
@@ -87,13 +92,13 @@ final class Router implements RouterInterface
 
             $allMiddlewares = array_merge($resolvedGlobalMiddlewares, $resolvedRouteMiddlewares);
 
-            $pipeline = new MiddlewarePipeline($allMiddlewares);
+            $pipeline = new MiddlewarePipeline($container, $allMiddlewares);
 
-            return $pipeline->handle($request, function () use ($route, $request): string {
-                return (string) $route->run($this->bindings, $request);
+            return $pipeline->handle($request, static function () use ($route, $container, $request): string {
+                return (string) $route->run($container, $request);
             });
         } catch (Throwable $throwable) {
-            return $this->handleThrowable($throwable);
+            return $this->handleThrowable($throwable, $container);
         }
     }
 
@@ -113,13 +118,13 @@ final class Router implements RouterInterface
         throw new NotFound404Exception();
     }
 
-    private function handleThrowable(Throwable $throwable): string
+    private function handleThrowable(Throwable $throwable, Container $container): string
     {
         $handler = $this->findHandler($throwable);
 
         if (!is_callable($handler)) {
             /** @psalm-suppress MixedAssignment */
-            $handler = Container::create($handler);
+            $handler = $container->get($handler);
         }
 
         if (!is_callable($handler)) {

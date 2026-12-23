@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace GacelaTest\Unit\Router\Entities;
 
-use Gacela\Router\Configure\Bindings;
+use Gacela\Container\Container;
 use Gacela\Router\Entities\Request;
 use Gacela\Router\Entities\Route;
 use GacelaTest\Feature\Router\Fixtures\FakeController;
@@ -79,7 +79,7 @@ final class RouteTest extends TestCase
     {
         $route = new Route(Request::METHOD_GET, 'expected/uri', FakeController::class, 'basicAction');
 
-        $result = $route->run(new Bindings(), self::request(Request::METHOD_GET, '/expected/uri'));
+        $result = $route->run(new Container(), self::request(Request::METHOD_GET, '/expected/uri'));
 
         self::assertSame('Expected!', (string) $result);
     }

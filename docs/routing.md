@@ -68,6 +68,24 @@ $routes->get('archive/{year?}', ArchiveController::class, 'list');
 $routes->get('posts/{id}/comments/{commentId?}', CommentController::class, 'show');
 ```
 
+### Custom patterns
+
+The last argument of every route method, `pathPattern`, replaces the regex built from the
+path. Use it when a parameter needs a stricter format, or when one segment holds two values:
+
+```php
+$routes->get(
+    'posts/{year}/{slug}',
+    PostController::class,
+    pathPattern: '#^/posts/(\d{4})-([a-z]+)$#',   // GET /posts/2026-hello
+);
+```
+
+The pattern runs on the whole path, leading slash included, and it alone decides the match.
+Its capture groups fill the parameters in order: here `2026` is `year` and `hello` is `slug`.
+Write any other group as `(?:...)`, so it does not count as a parameter. The path still names the parameters and builds the
+[URL of a named route](url-generation.md), so keep the two consistent when you generate URLs.
+
 ## Parameters passed to the action
 
 Matched parameters are passed to the action **by name**, converted to the action's
@@ -106,6 +124,9 @@ final class UserController
 
 - An optional parameter that is absent from the URL falls back to the argument's
   default value.
+- An argument may be nullable: `?int $id = null` takes the value as `int` does, and is
+  `null` when the parameter is absent.
+- An argument typed `Request` receives [the request](request.md#asking-for-it-in-an-action).
 - An action argument without a type throws `UnsupportedParamTypeException`.
 - A parameter typed as something other than the supported scalars or a backed enum
   throws `UnsupportedParamTypeException`. A **pure** enum is not supported, since it
@@ -141,14 +162,10 @@ A URL value with no matching case throws `InvalidEnumValueException`, a subclass
 rather than a raw `ValueError`. Map it on its own to whatever response suits you:
 
 ```php
-$handlers->handle(InvalidEnumValueException::class, static function (): string {
-    header('HTTP/1.0 404 Not Found');
-
-    return '';
-});
+$handlers->handle(InvalidEnumValueException::class, static fn (): Response => new Response('No such status', status: 404));
 ```
 
-Emit the response from inside the handler as above. A handler that **throws**, to
+Return the response from the handler as above. A handler that **throws**, to
 re-route to `NotFound404Exception` for example, does not work: handlers already run inside
 the router's catch, so anything thrown there escapes `run()` uncaught.
 
@@ -169,11 +186,14 @@ $routes->redirect('old', '/new', 301);                          // custom status
 $routes->redirect('form', '/thanks', 302, 'POST');              // limited to one method
 ```
 
+`redirect()` returns the route, so you can chain `->name()` and `->middleware()` as on any other.
+
 ## Match order
 
 A path with no `{param}` is **static** and resolves by an exact map lookup, keyed by
-HTTP method. Anything with a parameter is **dynamic** and is matched by regex, scanning
-only the routes registered for the request's method, in registration order.
+HTTP method. A path with a parameter or a custom pattern is **dynamic** and is matched by
+regex, scanning only the routes registered for the request's method, in registration order.
+The regex runs only when the request path starts with the text before the first parameter.
 
 Two consequences worth knowing:
 

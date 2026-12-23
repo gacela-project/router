@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Gacela\Router\Entities;
 
 use Gacela\Container\Container;
-use Gacela\Router\Configure\Bindings;
 use Gacela\Router\Middleware\MiddlewareInterface;
 use Gacela\Router\Validators\PathPatternGenerator;
 use Stringable;
@@ -49,20 +48,14 @@ final class Route
     /**
      * @psalm-suppress MixedMethodCall
      */
-    public function run(Bindings $bindings, Request $request): string|Stringable
+    public function run(Container $container, Request $request): string|Stringable
     {
-        $params = (new RouteParams($this, $request))->getAll();
+        $params = (new RouteParams($this, $request, $container))->getAll();
 
-        if (is_object($this->controller)) {
-            $controller = $this->controller;
-        } else {
-            // The request of this run, unless the user bound their own. Building it
-            // here keeps a long-lived router from handing every controller the
-            // request that existed when the router was constructed.
-            $creator = new Container($bindings->getAllBindings() + [Request::class => $request]);
-            /** @var object $controller */
-            $controller = $creator->get($this->controller);
-        }
+        /** @var object $controller */
+        $controller = is_object($this->controller)
+            ? $this->controller
+            : $container->get($this->controller);
 
         /** @var mixed $response */
         $response = $controller->{$this->action}(...$params);

@@ -7,10 +7,22 @@
 - **BC** Requires PHP `>=8.3` (was `>=8.1`), matching the floor Gacela 2.0 set
 - **BC** Requires `gacela-project/container: ^2.3` (was `^0.10`) and, for the optional Gacela integration, `gacela-project/gacela: ^2.9` (was `^1.19`). `RouterGacelaConfig` needed no change: it already used `addBinding()`, the name Gacela 2.0 kept
 - Dev tooling moved to PHPUnit 12 and Infection 0.34, and CI runs on PHP 8.3 to 8.6
+- Registering the routes and answering one request takes 36 to 45% less time, and about half for a 404. Measured with 20 and 100 routes on PHP 8.3 without opcache (see `tests/benchmark-request.php`). Checking a path takes at most one regex instead of several per segment, a dynamic route runs its regex only when the request path starts with the route's own text, the request path is read once per request, and one container serves the whole run
+- The built-in 404 handlers send `HTTP/1.1 404 Not Found` instead of `HTTP/1.0`, as the 405 and 500 ones do
+- `Routes::redirect()` returns the `Route`, so a redirect can have a name and middleware
 - The package no longer ships its development files (`.agnostic-ai/`, `agnostic-ai.yaml`, `infection.json5`)
+- `composer serve` opens on a page that links to every example route
 
 ### Fixed
 
+- The built-in 500 handler writes the throwable and its stack trace to the PHP error log. It answered with an empty page and left no trace of what had failed
+- Middlewares and exception handlers given as a class-string get what you bound with `Bindings`, plus the current `Request` and the `UrlGenerator`, as controllers do. A dependency on a bound interface ended in a 500, and a handler asking for `UrlGenerator` got one that knew no routes
+- `?int $id = null`, and any other nullable scalar or backed enum, accepts a path value. It threw `UnsupportedParamTypeException` as soon as the url carried one
+- A custom `pathPattern` stricter than its own path, such as `(\d+)` for `{id}`, fills the action's arguments from its groups, in order. They were dropped, and the action failed with an `ArgumentCountError`.
+- **BC** A custom `pathPattern` on a path with no `{param}` decides the match. It was ignored and the path was compared as text. Such a route is now dynamic, so a static route for the same path wins over it
+- `UrlGenerator` finds a route named after the first url was generated
+- An unknown middleware name throws `UnsupportedMiddlewareException` with the name, instead of `Call to a member function handle() on null`
+- `UnsupportedParamTypeException` names the argument, and the error for an unsupported `configure()` argument lists `Middlewares` too
 - **BC** A path segment that has a brace must be exactly one parameter, `{name}` or `{name?}`, with a name a PHP argument can have. `v{version}/{id}`, `{id}.json`, `{a}-{b}`, `{}`, `{id` and `{user-id}` now throw `MalformedPathException` when the route is registered. They used to be accepted, and a segment such as `v{version}` matched any text because the router ignored what surrounded the braces
 - Path params are percent-decoded before they reach the action, and `UrlGenerator` percent-encodes the values it inserts, so a value survives a round trip. `/hello/caf%C3%A9%20bar` used to arrive as `caf%C3%A9%20bar`, and `generate()` returned `/hello/café bar/baz` for `'café bar/baz'`, which splits into two segments. Matching still runs on the raw path, so `%2F` never splits a segment. An empty string for a mandatory param now throws `UrlGenerationException`, and for an optional one it ends the url, since `/users/` never matched the route
 - An exception handler may return a `Response`, an `array` or any `Stringable`, as an action can. Returning anything but a `string` used to end the request with a fatal `TypeError` raised inside the router's own catch. An unsupported return type now throws `UnsupportedResponseTypeException`. Both paths share one `ResponseNormalizer`
@@ -26,6 +38,8 @@
 - `RouterRedirectTest`'s three-column data provider fed two tests that declare fewer arguments. PHPUnit 12 reports it; before, the extra columns were silently dropped. Each test now takes a provider yielding exactly what it declares, derived from the one set of cases
 
 ### Added
+- An action can take the `Request` as an argument, next to its path parameters. A closure had no way to receive it
+- `Response` and `JsonResponse` take a status as their last argument: `new JsonResponse(['error' => '...'], status: 422)`
 - `Routes::group()` registers routes under a shared path prefix, so it no longer has to be repeated per route. Groups nest and compose outermost-first, `'/'` inside a group resolves to the prefix itself, and a prefix may carry `{params}` that reach the action. The composed path is validated, so a malformed prefix throws `MalformedPathException` naming the full path
 - Routes can be named with `->name('user.show')`, and `UrlGenerator::generate()` builds their urls, filling `{params}` by name and omitting absent optionals. `UrlGenerator` is bound automatically, so a controller can type-hint it. Unknown names, duplicate names, missing mandatory params and unsupported param types all throw `UrlGenerationException`
 - A path parameter binds to a backed enum when the action argument is typed as one, for both string- and int-backed enums. A URL value with no matching case throws `InvalidEnumValueException` rather than a raw `ValueError`, and an int-backed enum rejects a non-numeric segment instead of coercing it to `0`. Pure enums remain unsupported, having no value to match against

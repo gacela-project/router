@@ -10,7 +10,7 @@ final class NotFound404ExceptionHandler
 {
     public function __invoke(NotFound404Exception $notFound404Exception): string
     {
-        header('HTTP/1.0 404 Not Found');
+        header('HTTP/1.1 404 Not Found');
 
         return '';
     }

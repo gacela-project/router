@@ -139,7 +139,7 @@ final class EnumParamTest extends TestCase
         $router->run();
 
         $this->expectOutputString(
-            "Unsupported param type 'GacelaTest\Feature\Router\Fixtures\FakePureEnum'. Must be a scalar or a backed enum.",
+            "Unsupported type 'GacelaTest\Feature\Router\Fixtures\FakePureEnum' for param 'param'. Must be a scalar or a backed enum.",
         );
     }
 }

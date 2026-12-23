@@ -17,6 +17,7 @@ use GacelaTest\Feature\HeaderTestCase;
 use GacelaTest\Feature\Router\Fixtures\FakeController;
 use GacelaTest\Feature\Router\Fixtures\FakeControllerWithError;
 use GacelaTest\Feature\Router\Fixtures\FakeControllerWithUnhandledException;
+use GacelaTest\Feature\Router\Fixtures\FakeUrlGeneratingHandler;
 use GacelaTest\Feature\Router\Fixtures\UnhandledException;
 use Generator;
 use JsonSerializable;
@@ -27,6 +28,8 @@ use Stringable;
 use Throwable;
 use TypeError;
 use UnexpectedValueException;
+
+use function ini_get;
 
 final class ErrorHandlingTest extends HeaderTestCase
 {
@@ -41,7 +44,7 @@ final class ErrorHandlingTest extends HeaderTestCase
 
         self::assertSame([
             [
-                'header' => 'HTTP/1.0 404 Not Found',
+                'header' => 'HTTP/1.1 404 Not Found',
                 'replace' => true,
                 'response_code' => 0,
             ],
@@ -60,7 +63,7 @@ final class ErrorHandlingTest extends HeaderTestCase
         });
         $router->run();
 
-        self::assertContains('HTTP/1.0 404 Not Found', array_column($this->headers(), 'header'));
+        self::assertContains('HTTP/1.1 404 Not Found', array_column($this->headers(), 'header'));
     }
 
     // A known path requested with an unregistered method is a 405, not a 404.
@@ -68,6 +71,8 @@ final class ErrorHandlingTest extends HeaderTestCase
 
     public function test_respond_500_status_when_unhandled_exception(): void
     {
+        $this->expectErrorLog();
+
         $_SERVER['REQUEST_URI'] = 'https://example.org/expected/uri';
         $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
 
@@ -87,6 +92,8 @@ final class ErrorHandlingTest extends HeaderTestCase
 
     public function test_respond_500_status_when_unhandled_error(): void
     {
+        $this->expectErrorLog();
+
         $_SERVER['REQUEST_URI'] = 'https://example.org/expected/uri';
         $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
 
@@ -256,11 +263,13 @@ final class ErrorHandlingTest extends HeaderTestCase
         });
         $router->run();
 
-        self::assertSame(['HTTP/1.0 404 Not Found'], array_column($this->headers(), 'header'));
+        self::assertSame(['HTTP/1.1 404 Not Found'], array_column($this->headers(), 'header'));
     }
 
     public function test_an_error_with_only_an_exception_handler_falls_back_to_the_built_in_500(): void
     {
+        $this->expectErrorLog();
+
         $_SERVER['REQUEST_URI'] = 'https://example.org/expected/uri';
         $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
 
@@ -505,7 +514,7 @@ final class ErrorHandlingTest extends HeaderTestCase
         });
         $router->run();
 
-        $this->expectOutputString('Unsupported non-typed param. Must be a scalar or a backed enum.');
+        $this->expectOutputString("Param 'param' has no type. Must be a scalar, a backed enum or the Request.");
     }
 
     public function test_throws_exception_when_param_is_no_scalar(): void
@@ -523,12 +532,12 @@ final class ErrorHandlingTest extends HeaderTestCase
         });
         $router->run();
 
-        $this->expectOutputString("Unsupported param type 'array'. Must be a scalar or a backed enum.");
+        $this->expectOutputString("Unsupported type 'array' for param 'param'. Must be a scalar or a backed enum.");
     }
 
     public function test_configure_throws_unsupported_closure_param(): void
     {
-        $this->expectExceptionMessage("'unrecognised' parameter in configuration Closure for Router must be from types Routes, Bindings or Handlers.");
+        $this->expectExceptionMessage("'unrecognised' parameter in configuration Closure for Router must be of type Routes, Bindings, Handlers or Middlewares.");
 
         new Router(static function ($unrecognised): void {});
     }
@@ -546,5 +555,38 @@ final class ErrorHandlingTest extends HeaderTestCase
             $handlers->handle(UnhandledException::class, 'non-callable');
         });
         $router->run();
+    }
+
+    public function test_a_class_string_handler_gets_the_routes_and_the_request_of_the_run(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/nope';
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $this->expectOutputString('/nope not found, try /');
+
+        $router = new Router(static function (Routes $routes, Handlers $handlers): void {
+            $routes->get('/', FakeController::class, 'basicAction')->name('home');
+            $handlers->handle(NotFound404Exception::class, FakeUrlGeneratingHandler::class);
+        });
+        $router->run();
+    }
+
+    public function test_the_built_in_500_logs_what_was_thrown(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/expected/uri';
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $this->expectErrorLog();
+        $this->expectOutputString('');
+
+        $router = new Router(static function (Routes $routes): void {
+            $routes->get('expected/uri', FakeControllerWithError::class);
+        });
+        $router->run();
+
+        $log = (string) file_get_contents((string) ini_get('error_log'));
+
+        self::assertStringContainsString('Uncaught TypeError: failed in ', $log);
+        self::assertStringContainsString('Stack trace:', $log);
     }
 }

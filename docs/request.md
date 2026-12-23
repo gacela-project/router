@@ -27,6 +27,17 @@ final class SearchController
 }
 ```
 
+## Asking for it in an action
+
+An action can take the `Request` as an argument, next to its path parameters and in any
+position. A closure has no constructor, so this is how it reads the request:
+
+```php
+$routes->get('search', static fn (Request $request): string => "Searching: {$request->get('q', '')}");
+```
+
+It is the same `Request` a constructor gets.
+
 ## Method and path
 
 ```php

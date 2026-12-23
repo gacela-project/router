@@ -36,6 +36,10 @@ So an unmatched route (which throws `NotFound404Exception`) produces a 404 respo
 without any configuration, and an uncaught `TypeError` produces a 500 rather than
 escaping the router.
 
+The built-in 500 has an empty body, so it shows no detail to the visitor. It writes the
+throwable and its stack trace to the PHP error log, where you can read what failed. If you
+register your own `Throwable` handler, logging is up to that handler.
+
 ## 404 vs 405
 
 The two are distinguished by whether the **path** is known:
@@ -79,7 +83,8 @@ A handler is either:
 
 - a **`callable`** that receives the exception and returns the response, or
 - a **`class-string`** of an invokable class, which is resolved through the container
-  and invoked with the exception.
+  and invoked with the exception. Its constructor can ask for anything you bound with
+  `Bindings`, for the `Request` and for the [`UrlGenerator`](url-generation.md).
 
 If the resolved handler is not callable, a `NonCallableHandlerException` is thrown.
 
@@ -90,10 +95,7 @@ A handler returns what an action may return: a `string`, an `array` (sent as JSO
 ```php
 $handlers->handle(
     NotFound404Exception::class,
-    static fn (): Response => new Response('{"error":"not found"}', [
-        'HTTP/1.1 404 Not Found',
-        'Content-Type: application/json',
-    ]),
+    static fn (): JsonResponse => new JsonResponse(['error' => 'not found'], status: 404),
 );
 ```
 
