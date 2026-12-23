@@ -6,6 +6,7 @@
 /.gitattributes         export-ignore
 /.gitignore             export-ignore
 /.php-cs-fixer.dist.php export-ignore
+/.worktreeinclude       export-ignore
 /agnostic-ai.yaml       export-ignore
 /infection.json5        export-ignore
 /phpstan.neon           export-ignore
