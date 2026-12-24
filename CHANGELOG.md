@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.16.0](https://github.com/gacela-project/router/compare/0.15.1...0.16.0) - 2026-12-24
+
 ### Changed
 
 #### Error messages
