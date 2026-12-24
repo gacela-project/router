@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `composer.json` declares `ext-filter`, which converting path parameters to `int`, `float` and `bool` already needed. PHP enables it by default
+- Requires `gacela-project/container: ^2.3.2` (was `^2.3`), the same minimum as Gacela 2.11. It leaves out 2.3.0, with which a Gacela application that has the file cache on stops when a constructor has an object as a default value
+
 ## [0.15.1](https://github.com/gacela-project/router/compare/0.15.0...0.15.1) - 2026-12-23
 
 ### Fixed

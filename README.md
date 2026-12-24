@@ -47,7 +47,7 @@ Then start PHP's built-in server and open <http://localhost:8000/users/7>:
 php -S localhost:8000 index.php
 ```
 
-Requires PHP `>=8.3`. The only runtime dependency is `gacela-project/container`.
+Requires PHP `>=8.3` with the `filter` extension, which is on by default. The only runtime dependency is `gacela-project/container`.
 
 ## Why
 
