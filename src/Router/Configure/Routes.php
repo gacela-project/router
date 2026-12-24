@@ -67,10 +67,9 @@ final class Routes
     }
 
     /**
-     * @psalm-suppress MixedArgument
-     *
      * @param string[] $methods
      * @param object|class-string $controller
+     * @param non-empty-string|null $pathPattern
      */
     public function match(
         array $methods,
@@ -196,6 +195,7 @@ final class Routes
     /**
      * @param string[]|string $methods
      * @param object|class-string $controller
+     * @param non-empty-string|null $pathPattern
      */
     private function addRoute(
         array|string $methods,

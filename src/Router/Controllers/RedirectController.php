@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Gacela\Router\Controllers;
 
-final class RedirectController
+final readonly class RedirectController
 {
     public function __construct(
         private string $destination,

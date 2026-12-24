@@ -14,14 +14,14 @@ use function is_string;
 /**
  * @psalm-import-type ResolvedMiddleware from MiddlewareInterface
  */
-final class MiddlewarePipeline
+final readonly class MiddlewarePipeline
 {
     /**
      * @param list<ResolvedMiddleware> $middlewares
      */
     public function __construct(
-        private readonly Container $container,
-        private readonly array $middlewares = [],
+        private Container $container,
+        private array $middlewares = [],
     ) {
     }
 

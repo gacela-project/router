@@ -8,17 +8,17 @@ use function is_string;
 
 final class Request
 {
-    public const METHOD_CONNECT = 'CONNECT';
-    public const METHOD_DELETE = 'DELETE';
-    public const METHOD_GET = 'GET';
-    public const METHOD_HEAD = 'HEAD';
-    public const METHOD_OPTIONS = 'OPTIONS';
-    public const METHOD_PATCH = 'PATCH';
-    public const METHOD_POST = 'POST';
-    public const METHOD_PUT = 'PUT';
-    public const METHOD_TRACE = 'TRACE';
+    public const string METHOD_CONNECT = 'CONNECT';
+    public const string METHOD_DELETE = 'DELETE';
+    public const string METHOD_GET = 'GET';
+    public const string METHOD_HEAD = 'HEAD';
+    public const string METHOD_OPTIONS = 'OPTIONS';
+    public const string METHOD_PATCH = 'PATCH';
+    public const string METHOD_POST = 'POST';
+    public const string METHOD_PUT = 'PUT';
+    public const string METHOD_TRACE = 'TRACE';
 
-    public const ALL_METHODS = [
+    public const array ALL_METHODS = [
         self::METHOD_CONNECT,
         self::METHOD_DELETE,
         self::METHOD_GET,
@@ -31,7 +31,7 @@ final class Request
     ];
 
     /** Where an absent or unusable REQUEST_URI resolves to. */
-    private const DEFAULT_PATH = '/';
+    private const string DEFAULT_PATH = '/';
 
     /** Read once: every candidate route of a request compares against it. */
     private readonly string $path;
