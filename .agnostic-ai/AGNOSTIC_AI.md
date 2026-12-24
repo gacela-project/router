@@ -1,6 +1,6 @@
 # Gacela Router
 
-Minimal HTTP router for proof-of-concept projects. Keep the API small and standalone use working. Requires PHP >=8.3 and container ^2.3; optional Gacela integration targets ^2.9. Paths are relative to the repository root.
+Minimal HTTP router for proof-of-concept projects. Keep the API small and standalone use working. Requires PHP >=8.3 and container ^2.3.2; optional Gacela integration targets ^2.9. Paths are relative to the repository root.
 
 ## Code
 

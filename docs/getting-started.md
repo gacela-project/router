@@ -6,7 +6,7 @@
 composer require gacela-project/router
 ```
 
-Requires PHP `>=8.3`. The only runtime dependency is `gacela-project/container`.
+Requires PHP `>=8.3` with the `filter` extension, which is on by default. The only runtime dependency is `gacela-project/container`.
 
 ## A minimal app
 
