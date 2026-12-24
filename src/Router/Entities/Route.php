@@ -31,6 +31,7 @@ final class Route
     /**
      * @param string|array<string> $methods
      * @param object|class-string $controller
+     * @param non-empty-string|null $pathPattern
      */
     public function __construct(
         string|array $methods,
@@ -113,6 +114,9 @@ final class Route
         return $this->middlewares;
     }
 
+    /**
+     * @return non-empty-string
+     */
     public function getPathPattern(): string
     {
         if ($this->pathPattern === null) {

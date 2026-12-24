@@ -17,16 +17,16 @@ use function in_array;
 use function is_array;
 
 /**
- * @method Route head(string $path, object|string $controller, string $action = '__invoke', ?string $pathPattern = null)
- * @method Route connect(string $path, object|string $controller, string $action = '__invoke', ?string $pathPattern = null)
- * @method Route get(string $path, object|string $controller, string $action = '__invoke', ?string $pathPattern = null)
- * @method Route post(string $path, object|string $controller, string $action = '__invoke', ?string $pathPattern = null)
- * @method Route put(string $path, object|string $controller, string $action = '__invoke', ?string $pathPattern = null)
- * @method Route patch(string $path, object|string $controller, string $action = '__invoke', ?string $pathPattern = null)
- * @method Route delete(string $path, object|string $controller, string $action = '__invoke', ?string $pathPattern = null)
- * @method Route options(string $path, object|string $controller, string $action = '__invoke', ?string $pathPattern = null)
- * @method Route trace(string $path, object|string $controller, string $action = '__invoke', ?string $pathPattern = null)
- * @method Route any(string $path, object|string $controller, string $action = '__invoke', ?string $pathPattern = null)
+ * @method Route head(string $path, object|string $controller, string $action = '__invoke', non-empty-string|null $pathPattern = null)
+ * @method Route connect(string $path, object|string $controller, string $action = '__invoke', non-empty-string|null $pathPattern = null)
+ * @method Route get(string $path, object|string $controller, string $action = '__invoke', non-empty-string|null $pathPattern = null)
+ * @method Route post(string $path, object|string $controller, string $action = '__invoke', non-empty-string|null $pathPattern = null)
+ * @method Route put(string $path, object|string $controller, string $action = '__invoke', non-empty-string|null $pathPattern = null)
+ * @method Route patch(string $path, object|string $controller, string $action = '__invoke', non-empty-string|null $pathPattern = null)
+ * @method Route delete(string $path, object|string $controller, string $action = '__invoke', non-empty-string|null $pathPattern = null)
+ * @method Route options(string $path, object|string $controller, string $action = '__invoke', non-empty-string|null $pathPattern = null)
+ * @method Route trace(string $path, object|string $controller, string $action = '__invoke', non-empty-string|null $pathPattern = null)
+ * @method Route any(string $path, object|string $controller, string $action = '__invoke', non-empty-string|null $pathPattern = null)
  */
 final class Routes
 {
@@ -67,10 +67,9 @@ final class Routes
     }
 
     /**
-     * @psalm-suppress MixedArgument
-     *
      * @param string[] $methods
      * @param object|class-string $controller
+     * @param non-empty-string|null $pathPattern
      */
     public function match(
         array $methods,
@@ -196,6 +195,7 @@ final class Routes
     /**
      * @param string[]|string $methods
      * @param object|class-string $controller
+     * @param non-empty-string|null $pathPattern
      */
     private function addRoute(
         array|string $methods,

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `pathPattern` is typed as `non-empty-string` in the docblocks of the route methods, since an empty pattern never worked. PHPStan and Psalm can report a call that passes a plain `string` variable. Nothing changes at runtime
+
 ## [0.16.0](https://github.com/gacela-project/router/compare/0.15.1...0.16.0) - 2026-12-24
 
 ### Changed

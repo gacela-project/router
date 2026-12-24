@@ -8,6 +8,8 @@ final class PathPatternGenerator
 {
     /**
      * @param string $path one that PathValidator accepts, or '' for the root
+     *
+     * @return non-empty-string
      */
     public static function generate(string $path): string
     {
