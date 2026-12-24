@@ -243,6 +243,9 @@ final class RouterMatchTest extends TestCase
     public function test_thrown_exception_when_method_does_not_exist(): void
     {
         $this->expectException(UnsupportedHttpMethodException::class);
+        $this->expectExceptionMessage(
+            "Unsupported HTTP method 'INVALIDNAME'. Must be one of: CONNECT, DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT, TRACE.",
+        );
 
         $router = new Router(static function (Routes $routes): void {
             $routes->invalidName('invalid', FakeController::class);

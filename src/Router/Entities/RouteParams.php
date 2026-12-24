@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gacela\Router\Entities;
 
+use ArgumentCountError;
 use BackedEnum;
 use Closure;
 use Gacela\Container\Container;
@@ -15,6 +16,7 @@ use ReflectionEnum;
 use ReflectionFunction;
 use ReflectionNamedType;
 
+use function get_debug_type;
 use function is_object;
 use function is_subclass_of;
 
@@ -24,7 +26,7 @@ final class RouteParams
      * Signatures never change within a process, so each controller action is
      * reflected once. One entry per unique `Controller::action`.
      *
-     * @var array<string, list<array{name: string, type: string, enumBacking: string|null}>>
+     * @var array<string, list<array{name: string, type: string, enumBacking: string|null, required: bool}>>
      */
     private static array $actionParamsCache = [];
 
@@ -56,7 +58,7 @@ final class RouteParams
         $pathParams = $this->pathParams();
 
         foreach (self::actionParams($this->route) as $actionParam) {
-            ['name' => $paramName, 'type' => $paramType, 'enumBacking' => $enumBacking] = $actionParam;
+            ['name' => $paramName, 'type' => $paramType, 'enumBacking' => $enumBacking, 'required' => $required] = $actionParam;
 
             if ($paramType === Request::class) {
                 /**
@@ -71,10 +73,27 @@ final class RouteParams
                 $params[$paramName] = $enumBacking === null
                     ? self::toScalar($paramName, $paramType, $rawValue)
                     : self::toBackedEnum($paramType, $enumBacking, $rawValue);
+            } elseif ($required) {
+                throw $this->unfilledArgument($paramName);
             }
         }
 
         return $params;
+    }
+
+    /**
+     * The error PHP itself throws for a missing argument, raised before the call
+     * so it can name the action and the path.
+     */
+    private function unfilledArgument(string $name): ArgumentCountError
+    {
+        $controller = $this->route->controller();
+        $class = is_object($controller) ? get_debug_type($controller) : $controller;
+
+        return new ArgumentCountError(
+            "Argument '{$name}' of {$class}::{$this->route->action()}() gets no value from the path '{$this->route->path()}'."
+            . ' It is filled by the path parameter with the same name (a scalar or a backed enum), the Request or its default value.',
+        );
     }
 
     /**
@@ -119,7 +138,7 @@ final class RouteParams
     }
 
     /**
-     * @return list<array{name: string, type: string, enumBacking: string|null}>
+     * @return list<array{name: string, type: string, enumBacking: string|null, required: bool}>
      */
     private static function actionParams(Route $route): array
     {
@@ -143,7 +162,7 @@ final class RouteParams
     /**
      * @param object|class-string $controller
      *
-     * @return list<array{name: string, type: string, enumBacking: string|null}>
+     * @return list<array{name: string, type: string, enumBacking: string|null, required: bool}>
      */
     private static function reflectActionParams(object|string $controller, string $action): array
     {
@@ -167,6 +186,7 @@ final class RouteParams
                 'name' => $actionParam->getName(),
                 'type' => $paramType,
                 'enumBacking' => self::enumBackingType($paramType),
+                'required' => !$actionParam->isOptional(),
             ];
         }
 

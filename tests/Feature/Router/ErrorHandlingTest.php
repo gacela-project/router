@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GacelaTest\Feature\Router;
 
+use ArgumentCountError;
 use Exception;
 use Gacela\Router\Configure\Handlers;
 use Gacela\Router\Configure\Routes;
@@ -29,6 +30,7 @@ use Throwable;
 use TypeError;
 use UnexpectedValueException;
 
+use function count;
 use function ini_get;
 
 final class ErrorHandlingTest extends HeaderTestCase
@@ -515,6 +517,75 @@ final class ErrorHandlingTest extends HeaderTestCase
         $router->run();
 
         $this->expectOutputString("Param 'param' has no type. Must be a scalar, a backed enum or the Request.");
+    }
+
+    #[DataProvider('unfilledArgumentProvider')]
+    public function test_an_action_argument_the_path_does_not_fill_is_named_in_the_error(
+        string $path,
+        string $uri,
+        object|string $controller,
+        string $action,
+        string $expected,
+    ): void {
+        $_SERVER['REQUEST_URI'] = $uri;
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $this->expectOutputString(
+            "{$expected} It is filled by the path parameter with the same name (a scalar or a backed enum), the Request or its default value.",
+        );
+
+        $router = new Router(static function (Routes $routes, Handlers $handlers) use ($path, $controller, $action): void {
+            $routes->get($path, $controller, $action);
+
+            $handlers->handle(
+                TypeError::class,
+                static fn (ArgumentCountError $error): string => $error->getMessage(),
+            );
+        });
+        $router->run();
+    }
+
+    public static function unfilledArgumentProvider(): Generator
+    {
+        yield 'another name in the path' => [
+            'users/{userId}',
+            '/users/7',
+            FakeController::class,
+            'stringParamAction',
+            "Argument 'param' of " . FakeController::class . "::stringParamAction() gets no value from the path 'users/{userId}'.",
+        ];
+        yield 'an optional param left out, with no default' => [
+            'users/{id?}',
+            '/users',
+            static fn (int $id): string => "#{$id}",
+            '__invoke',
+            "Argument 'id' of Closure::__invoke() gets no value from the path 'users/{id?}'.",
+        ];
+        yield 'an anonymous class, named without its file' => [
+            'users',
+            '/users',
+            new class() {
+                public function __invoke(int $id): string
+                {
+                    return "#{$id}";
+                }
+            },
+            '__invoke',
+            "Argument 'id' of class@anonymous::__invoke() gets no value from the path 'users'.",
+        ];
+    }
+
+    public function test_a_variadic_argument_needs_no_value(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/users/7';
+        $_SERVER['REQUEST_METHOD'] = Request::METHOD_GET;
+
+        $this->expectOutputString('#7 + 0');
+
+        $router = new Router(static function (Routes $routes): void {
+            $routes->get('users/{id}', static fn (int $id, string ...$rest): string => "#{$id} + " . count($rest));
+        });
+        $router->run();
     }
 
     public function test_throws_exception_when_param_is_no_scalar(): void
