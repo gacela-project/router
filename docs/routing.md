@@ -130,6 +130,8 @@ final class UserController
 - An argument may be nullable: `?int $id = null` takes the value as `int` does, and is
   `null` when the parameter is absent.
 - An argument typed `Request` receives [the request](request.md#asking-for-it-in-an-action).
+- An argument that nothing fills, such as `$id` on the path `users/{userId}`, throws
+  an `ArgumentCountError` that names the action and the path, unless it has a default value.
 - An action argument without a type throws `UnsupportedParamTypeException`.
 - A parameter typed as something other than the supported scalars or a backed enum
   throws `UnsupportedParamTypeException`. A **pure** enum is not supported, since it

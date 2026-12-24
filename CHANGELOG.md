@@ -4,8 +4,15 @@
 
 ### Changed
 
-- `composer.json` declares `ext-filter`, which converting path parameters to `int`, `float` and `bool` already needed. PHP enables it by default
-- Requires `gacela-project/container: ^2.3.2` (was `^2.3`), the same minimum as Gacela 2.11. It leaves out 2.3.0, with which a Gacela application that has the file cache on stops when a constructor has an object as a default value
+#### Error messages
+
+- When nothing fills an argument of an action, such as `$id` on the path `users/{userId}`, the `ArgumentCountError` names the argument, the action and the path, and says what can fill it. It pointed at a line inside the router
+- The error for an unknown HTTP method, such as `$routes->gett()`, lists the valid ones
+
+#### Requirements
+
+- `gacela-project/container: ^2.3.2` (was `^2.3`), the same minimum as Gacela 2.11. It leaves out 2.3.0, with which a Gacela application that has the file cache on stops when a constructor has an object as a default value
+- `ext-filter`, which PHP enables by default. Converting path parameters to `int`, `float` and `bool` already needed it, but `composer.json` did not say so
 
 ## [0.15.1](https://github.com/gacela-project/router/compare/0.15.0...0.15.1) - 2026-12-23
 
